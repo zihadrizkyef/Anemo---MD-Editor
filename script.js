@@ -994,15 +994,26 @@ function historySnapshot() {
   };
 }
 
+// The preview mirrors into the textarea through a debounce, so while the caret
+// lives there the live ProseMirror doc is the freshest text there is.
+function latestContent() {
+  if (richMode === "wysiwyg" && richReady && richHost.contains(document.activeElement)) {
+    try { return richHandle.getMarkdown(); } catch (err) { /* mirror may lag */ }
+  }
+  return getContent();
+}
+
 // Record the document as it stands now. `typing` marks keystroke-sized changes,
 // which merge into the previous snapshot so that a burst of typing is a single
-// undo step instead of one per character.
-function recordSnapshot({ typing = false } = {}) {
+// undo step instead of one per character. `content` overrides what is captured
+// when the freshest text is not what getContent() would report.
+function recordSnapshot({ typing = false, content = undefined } = {}) {
   if (historyApplying) return;
   const tab = activeTab();
   if (!tab) return;
   const history = ensureHistory(tab);
   const snapshot = historySnapshot();
+  if (content !== undefined) snapshot.content = content;
   const top = history.entries[history.index];
 
   if (top && top.content === snapshot.content) {
@@ -1098,6 +1109,15 @@ function stepHistory(direction) {
   const tab = activeTab();
   if (!tab) return false;
   const history = ensureHistory(tab);
+  // No surface event catches a rich-editor edit that still sits inside its
+  // 200ms mirror debounce; capture it before stepping so an undo can never
+  // silently drop it. Milkdown serializes a trailing newline the textarea
+  // mirror need not carry, so only a difference from both surfaces counts.
+  const top = history.entries[history.index];
+  const current = latestContent();
+  if (top && top.content !== current && top.content !== editor.value) {
+    recordSnapshot({ typing: false, content: current });
+  }
   const target = history.index + direction;
   if (target < 0 || target >= history.entries.length) return false;
   history.index = target;
