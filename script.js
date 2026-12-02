@@ -1858,17 +1858,18 @@ exportHtmlBtn.addEventListener("click", () => {
 <meta charset="UTF-8">
 <title>${name}</title>
 <style>
-body{max-width:820px;margin:40px auto;padding:0 20px;font-family:-apple-system,"Segoe UI",Inter,Roboto,sans-serif;line-height:1.7;color:${theme === "dark" ? "#f4e9f7" : "#2b0a3d"};background:${theme === "dark" ? "#1c0a26" : "#fffbf6"};}
-h1,h2{border-bottom:1px solid ${theme === "dark" ? "#3a2349" : "#ebd9cb"};padding-bottom:.3em;}
-code{background:${theme === "dark" ? "#2b1638" : "#fbebda"};padding:.15em .4em;border-radius:4px;font-family:Consolas,Menlo,monospace;}
-pre{background:${theme === "dark" ? "#2b1638" : "#fbebda"};padding:14px 16px;border-radius:8px;overflow-x:auto;}
+body{max-width:820px;margin:40px auto;padding:0 20px;font-family:-apple-system,"Segoe UI",Inter,Roboto,sans-serif;line-height:1.7;color:${theme === "dark" ? "#ede9f5" : "#1f1830"};background:${theme === "dark" ? "#15121d" : "#fbfafd"};}
+h1,h2,h3,h4,h5,h6{color:${theme === "dark" ? "#e2c9f5" : "#2b0a3d"};}
+h1,h2{border-bottom:1px solid ${theme === "dark" ? "#2e2940" : "#e0dcea"};padding-bottom:.3em;}
+code{background:${theme === "dark" ? "#231e30" : "#efeaf7"};padding:.15em .4em;border-radius:4px;font-family:Consolas,Menlo,monospace;}
+pre{background:${theme === "dark" ? "#231e30" : "#efeaf7"};padding:14px 16px;border-radius:8px;overflow-x:auto;}
 pre code{background:none;padding:0;}
-blockquote{border-left:3px solid ${theme === "dark" ? "#ff6fa8" : "#c21a5c"};margin:1em 0;padding:.3em 1em;color:${theme === "dark" ? "#b5a3c0" : "#6e5a7a"};}
+blockquote{border-left:3px solid ${theme === "dark" ? "#e2c9f5" : "#2b0a3d"};margin:1em 0;padding:.3em 1em;color:${theme === "dark" ? "#a59dba" : "#6b6382"};}
 table{border-collapse:collapse;width:100%;}
-th,td{border:1px solid ${theme === "dark" ? "#3a2349" : "#ebd9cb"};padding:8px 12px;}
+th,td{border:1px solid ${theme === "dark" ? "#2e2940" : "#e0dcea"};padding:8px 12px;}
 img{max-width:100%;}
-a{color:${theme === "dark" ? "#ff6fa8" : "#c21a5c"};}
-.footnotes{margin-top:2em;font-size:.88em;color:${theme === "dark" ? "#b5a3c0" : "#6e5a7a"};}
+a{color:${theme === "dark" ? "#ff6fa8" : "#d61f69"};}
+.footnotes{margin-top:2em;font-size:.88em;color:${theme === "dark" ? "#a59dba" : "#6b6382"};}
 .footnotes ol{padding-left:1.4em;}
 .footnote-backref{text-decoration:none;margin-left:4px;}
 </style>

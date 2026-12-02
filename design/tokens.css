@@ -1,42 +1,60 @@
-/* Design token Anemo. Nama variabel sama persis dengan yang dipakai style.css,
-   jadi blok ini bisa menggantikan :root dan [data-theme="dark"] di sana. */
+/* Design token Anemo. Nama variabel sama dengan yang dipakai style.css.
+   Dua warna icon: PRIMARY = magenta (kelopak kiri), SECONDARY = plum (kelopak kanan).
+   Permukaan netral dengan rona ungu tipis supaya kedua warna itu yang menonjol. */
 :root {
-  --bg: #fffbf6;
-  --bg-alt: #fff4e6;
-  --tabbar-bg: #f6e6d8;
-  --tabbar-fg: #6e5a7a;
-  --fg: #2b0a3d;
-  --fg-muted: #6e5a7a;
-  --border: #ebd9cb;
-  --accent: #c21a5c;
-  --accent-fg: #ffffff;
-  --code-bg: #fbebda;
-  --btn-hover: #f6e6d8;
+  /* permukaan */
+  --bg: #fbfafd;
+  --bg-alt: #f3f0f9;
+  --tabbar-bg: #efedf4;
+  --tabbar-fg: #6b6382;
+  --fg: #1f1830;
+  --fg-muted: #6b6382;
+  --border: #e0dcea;
+  --code-bg: #efeaf7;
+  --btn-hover: #e8e3f1;
   --shadow: 0 1px 2px rgba(43, 10, 61, .06);
-  --scrollbar-thumb: #d9c3b3;
-  --scrollbar-thumb-hover: #c7ae9c;
+  --scrollbar-thumb: #cfc8de;
+  --scrollbar-thumb-hover: #b9b0cd;
   --scrollbar-track: transparent;
+
+  /* primary: magenta icon. Aksi, status aktif, tautan, penanda */
+  --accent: #d61f69;
+  --accent-fg: #ffffff;
+
+  /* secondary: plum icon. Judul, tab aktif, struktur */
+  --secondary: #2b0a3d;
+  --secondary-bg: #2b0a3d;
+  --secondary-fg: #f4e9f7;
+  --secondary-soft: #ece6f3;
+
   --alert-bg: #fff1d6;
   --alert-border: #f0cf8e;
   --alert-accent: #b45309;
 }
 
 [data-theme="dark"] {
-  --bg: #1c0a26;
-  --bg-alt: #231030;
-  --tabbar-bg: #2a1236;
-  --tabbar-fg: #c9b8d4;
-  --fg: #f4e9f7;
-  --fg-muted: #b5a3c0;
-  --border: #3a2349;
+  --bg: #15121d;
+  --bg-alt: #1c1827;
+  --tabbar-bg: #1e1a29;
+  --tabbar-fg: #a59dba;
+  --fg: #ede9f5;
+  --fg-muted: #a59dba;
+  --border: #2e2940;
+  --code-bg: #231e30;
+  --btn-hover: #2a2538;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  --scrollbar-thumb: #453d5c;
+  --scrollbar-thumb-hover: #584e74;
+  --scrollbar-track: transparent;
+
   --accent: #ff6fa8;
   --accent-fg: #2b0a3d;
-  --code-bg: #2b1638;
-  --btn-hover: #33193f;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .35);
-  --scrollbar-thumb: #4d3860;
-  --scrollbar-thumb-hover: #61477a;
-  --scrollbar-track: transparent;
+
+  --secondary: #e2c9f5;
+  --secondary-bg: #43225c;
+  --secondary-fg: #f4e9f7;
+  --secondary-soft: #2d2140;
+
   --alert-bg: #3a2a16;
   --alert-border: #5c4220;
   --alert-accent: #fbbf24;

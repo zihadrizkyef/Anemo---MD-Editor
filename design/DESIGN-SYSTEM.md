@@ -1,69 +1,52 @@
 # Design System Anemo
 
-Dasar: icon 5E (dua kelopak, krem + magenta). Semua warna turun dari tiga warna icon.
+Dasar: icon 5E, dua kelopak. Dua warna icon jadi dua warna merek:
 
-## Warna inti (dari icon)
+| Peran | Warna icon | Terang | Gelap | Dipakai untuk |
+|---|---|---|---|---|
+| **Primary** | Magenta (kelopak kiri) | `#D61F69` | `#FF6FA8` | Aksi dan status: tombol mode aktif, tautan, penanda belum-tersimpan, fokus, tombol utama peringatan |
+| **Secondary** | Plum (kelopak kanan) | `#2B0A3D` | `#E2C9F5` (teks), `#43225C` (isi) | Struktur: judul, tab aktif, border kutipan, header tabel, tanda merek |
 
-| Nama | Hex | Peran |
-|---|---|---|
-| Krem | `#FFF4E6` | Latar hangat, permukaan terang |
-| Magenta | `#D61F69` | Identitas merek (kelopak kiri di icon) |
-| Plum | `#2B0A3D` | Teks utama mode terang, latar dasar mode gelap (kelopak kanan di icon) |
+Permukaan netral dengan rona ungu tipis, supaya dua warna merek yang menonjol, bukan latarnya.
 
-Magenta murni kurang kontras untuk teks kecil di atas krem, jadi aksen UI memakai versi yang disesuaikan per tema (tabel di bawah).
-
-## Token tema
+## Token
 
 Sumber kebenaran: [`tokens.css`](tokens.css). Nama variabel sama dengan `style.css`.
 
 | Token | Terang | Gelap | Dipakai untuk |
 |---|---|---|---|
-| `--bg` | `#FFFBF6` | `#1C0A26` | Latar editor |
-| `--bg-alt` | `#FFF4E6` | `#231030` | Panel, pane preview |
-| `--tabbar-bg` | `#F6E6D8` | `#2A1236` | Bilah tab |
-| `--tabbar-fg` | `#6E5A7A` | `#C9B8D4` | Teks tab |
-| `--fg` | `#2B0A3D` | `#F4E9F7` | Teks utama |
-| `--fg-muted` | `#6E5A7A` | `#B5A3C0` | Teks sekunder |
-| `--border` | `#EBD9CB` | `#3A2349` | Garis pemisah |
-| `--accent` | `#C21A5C` | `#FF6FA8` | Tautan, fokus, tombol utama, tanda merek |
-| `--accent-fg` | `#FFFFFF` | `#2B0A3D` | Teks di atas aksen |
-| `--code-bg` | `#FBEBDA` | `#2B1638` | Blok dan kode inline |
-| `--btn-hover` | `#F6E6D8` | `#33193F` | Hover tombol toolbar |
-| `--alert-*` | amber | amber | Peringatan (file berubah di luar app). Tetap amber agar beda dari aksen |
+| `--bg` | `#FBFAFD` | `#15121D` | Latar editor |
+| `--bg-alt` | `#F3F0F9` | `#1C1827` | Panel, kutipan |
+| `--tabbar-bg` | `#EFEDF4` | `#1E1A29` | Bilah tab |
+| `--fg` / `--fg-muted` | `#1F1830` / `#6B6382` | `#EDE9F5` / `#A59DBA` | Teks utama / sekunder |
+| `--border` | `#E0DCEA` | `#2E2940` | Garis pemisah |
+| `--code-bg`, `--btn-hover` | `#EFEAF7`, `#E8E3F1` | `#231E30`, `#2A2538` | Kode, hover |
+| `--accent` / `--accent-fg` | `#D61F69` / `#FFF` | `#FF6FA8` / `#2B0A3D` | **Primary** dan teks di atasnya |
+| `--secondary` | `#2B0A3D` | `#E2C9F5` | **Secondary** sebagai warna teks (judul) |
+| `--secondary-bg` / `--secondary-fg` | `#2B0A3D` / `#F4E9F7` | `#43225C` / `#F4E9F7` | **Secondary** sebagai isi (tab aktif) |
+| `--secondary-soft` | `#ECE6F3` | `#2D2140` | Latar lembut (header tabel) |
 
 ## Kontras (WCAG)
 
-Teks minimal 4,5:1, semua terpenuhi.
-
 | Pasangan | Terang | Gelap |
 |---|---|---|
-| `--fg` / `--bg` | 16,8 | 15,9 |
-| `--fg-muted` / `--bg` | 6,0 | 8,0 |
-| `--tabbar-fg` / `--tabbar-bg` | 5,1 | 9,1 |
-| `--accent` / `--bg` | 5,7 | 7,2 |
-| `--accent-fg` / `--accent` | 5,8 | 6,7 |
+| `--fg` / `--bg` | 16,4 | 15,5 |
+| `--fg-muted` / `--bg` | 5,4 | 7,2 |
+| `--accent` / `--bg` | 4,7 | 7,1 |
+| `--accent-fg` / `--accent` | 4,9 | 6,7 |
+| `--secondary` / `--bg` | 16,6 | 12,2 |
+| `--secondary-fg` / `--secondary-bg` | 14,7 | 11,0 |
 
-`--border` sengaja lembut (1,3:1), hanya pemisah dekoratif.
+Catatan: magenta murni `#D61F69` di atas `--bg-alt` terang bernilai 4,4:1, sedikit di bawah 4,5. Jangan pakai untuk teks kecil di atas panel `--bg-alt`.
 
-## Penggunaan
+## Aturan
 
-- **Aksen = magenta, dipakai hemat**: tombol utama, fokus, tautan, tanda merek. Jangan untuk blok luas.
-- **Permukaan hangat, bukan putih murni**: terang memakai krem, gelap memakai plum tua (bukan abu netral).
-- **Bentuk**: sudut membulat seperti kelopak, tanpa sudut tajam. Pertahankan radius yang sudah ada di `style.css`.
-- **Bayangan**: sangat tipis (`--shadow`), tanpa glow.
-- **Tipografi**: tidak berubah.
+- **Primary untuk aksi dan status, secondary untuk struktur.** Keduanya selalu hadir bersama di layar.
+- Jangan pakai primary untuk blok luas. Secondary boleh jadi isi (tab aktif), primary tidak.
+- Sudut membulat seperti kelopak. Bayangan sangat tipis.
+- Tipografi tidak berubah.
 
 ## Tanda merek
 
-- Logo di header: dua kelopak SVG (kiri `--accent`, kanan `currentColor`) agar ikut tema.
-- Icon aplikasi: `icon.ico`. Sumber vektor `assets/anemo.svg`, dibuat ulang dengan `python assets/make_icon.py`.
-- Di ukuran ≤32 px garis pemisah antar kelopak ditebalkan otomatis oleh skrip.
-- Jangan tambahkan teks, bayangan, atau gradien ke icon.
-
-## Cakupan penerapan
-
-1. Ganti nilai `:root` dan `[data-theme="dark"]` di `style.css` dengan `tokens.css`.
-2. Cek semua warna yang masih ditulis langsung (hex di luar variabel) di `style.css`.
-3. Tema Milkdown (`--crepe-color-*`) sudah mengacu ke token, jadi ikut otomatis. Cek pilihan teks, tautan, kode, dan tabel.
-4. Cek semua pasangan teks/latar di kedua tema, termasuk status "belum disimpan" dan peringatan.
-5. Perbarui screenshot dan demo di README setelah tampilan final.
+- Header: dua kelopak SVG. Kiri `--accent`, kanan `--secondary` (lewat `currentColor`).
+- Icon aplikasi: `icon.ico`, dibuat dengan `python assets/make_icon.py`.
