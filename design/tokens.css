@@ -1,0 +1,43 @@
+/* Design token Anemo. Nama variabel sama persis dengan yang dipakai style.css,
+   jadi blok ini bisa menggantikan :root dan [data-theme="dark"] di sana. */
+:root {
+  --bg: #fffbf6;
+  --bg-alt: #fff4e6;
+  --tabbar-bg: #f6e6d8;
+  --tabbar-fg: #6e5a7a;
+  --fg: #2b0a3d;
+  --fg-muted: #6e5a7a;
+  --border: #ebd9cb;
+  --accent: #c21a5c;
+  --accent-fg: #ffffff;
+  --code-bg: #fbebda;
+  --btn-hover: #f6e6d8;
+  --shadow: 0 1px 2px rgba(43, 10, 61, .06);
+  --scrollbar-thumb: #d9c3b3;
+  --scrollbar-thumb-hover: #c7ae9c;
+  --scrollbar-track: transparent;
+  --alert-bg: #fff1d6;
+  --alert-border: #f0cf8e;
+  --alert-accent: #b45309;
+}
+
+[data-theme="dark"] {
+  --bg: #1c0a26;
+  --bg-alt: #231030;
+  --tabbar-bg: #2a1236;
+  --tabbar-fg: #c9b8d4;
+  --fg: #f4e9f7;
+  --fg-muted: #b5a3c0;
+  --border: #3a2349;
+  --accent: #ff6fa8;
+  --accent-fg: #2b0a3d;
+  --code-bg: #2b1638;
+  --btn-hover: #33193f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  --scrollbar-thumb: #4d3860;
+  --scrollbar-thumb-hover: #61477a;
+  --scrollbar-track: transparent;
+  --alert-bg: #3a2a16;
+  --alert-border: #5c4220;
+  --alert-accent: #fbbf24;
+}
