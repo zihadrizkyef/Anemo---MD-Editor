@@ -4,7 +4,7 @@
 
 ![Anemo demo](docs/demo.gif)
 
-[![Demo 30 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-demo%2030%20detik-c21a5c)](docs/demo.mp4)
+[![Demo 30 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-demo%2030%20detik-d61f69)](docs/demo.mp4)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![Offline](https://img.shields.io/badge/100%25-offline-2ea44f)
