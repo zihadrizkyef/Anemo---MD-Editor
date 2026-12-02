@@ -16,3 +16,6 @@ demo/build/
 # Motion promo (Remotion). Dependensi dan hasil render sementara.
 motion/node_modules/
 motion/out/
+
+# Hasil build installer (Inno Setup).
+installer/Output/

@@ -8,13 +8,13 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![Offline](https://img.shields.io/badge/100%25-offline-2ea44f)
-![Portable](https://img.shields.io/badge/instalasi-portable%20%C2%B7%20tanpa%20installer-blueviolet)
+![Installer](https://img.shields.io/badge/instalasi-installer%20%C2%B7%20tanpa%20admin-blueviolet)
 
 Satu jendela, tab sebanyak yang kamu butuh, dan hasil render yang bukan cuma
 pajangan: klik di preview, ketik, dan Markdown-nya ikut berubah.
 
-Dibuat dengan Python + pywebview dan dibungkus jadi satu folder `.exe` yang
-bisa dipindah ke mana saja — tanpa installer, tanpa akun, tanpa koneksi.
+Dibuat dengan Python + pywebview, dipasang lewat installer biasa — tanpa
+hak admin, tanpa akun, tanpa koneksi.
 
 ## Fitur
 
@@ -45,8 +45,18 @@ Kiri: sumber Markdown. Kanan: hasil render yang sama, sekaligus tempat menulis.
 
 ## Mulai pakai
 
-Unduh folder `Anemo` hasil build, taruh di mana saja, lalu jalankan
-`Anemo.exe`. Tidak ada langkah instalasi.
+Jalankan `Anemo-Setup-<versi>.exe`, klik Next sampai selesai. Tidak perlu
+hak admin. Installer akan:
+
+- memasang Anemo di `%LOCALAPPDATA%\Programs\Anemo` dan menambah shortcut di Start Menu,
+- mendaftarkan Anemo di menu **Open with** untuk file `.md`, `.markdown`, `.mdown`, `.mkd`,
+- (opsional) menjadikan Anemo pembuka default file `.md`.
+
+**Uninstall:** Settings → Apps → Installed apps → Anemo → Uninstall. Semua
+yang dipasang installer ikut dihapus, termasuk entri Open with. Kamu akan
+ditanya apakah pengaturan (`%APPDATA%\Anemo`) ikut dihapus.
+
+Install ulang versi baru cukup dengan menjalankan installer baru di atasnya.
 
 ## Build dari sumber
 
@@ -59,6 +69,18 @@ python -m PyInstaller "Anemo.spec" --noconfirm --clean
 
 Hasilnya ada di `dist/Anemo/`. Tutup `Anemo.exe` yang sedang berjalan
 sebelum build ulang, karena file-nya terkunci.
+
+### Membuat installer
+
+Butuh [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+(`winget install JRSoftware.InnoSetup`). Setelah build PyInstaller:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Anemo.iss
+```
+
+Hasilnya `installer/Output/Anemo-Setup-<versi>.exe`. Naikkan versi di
+`installer/Anemo.iss` (`AppVersion`) dan `version_info.txt` saat rilis.
 
 Menjalankan langsung dari sumber:
 

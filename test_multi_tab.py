@@ -138,7 +138,7 @@ def post_handoff(port, path, token, request_id=None):
                        "request_id": request_id or ("0" * 31 + "1")}).encode()
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/api/open-events", method="POST", data=data,
-        headers={"Content-Type": "application/json", "X-MD-Editor-Token": token})
+        headers={"Content-Type": "application/json", "X-Anemo-Token": token})
     with urllib.request.urlopen(req, timeout=5) as response:
         return response.status, json.loads(response.read())
 

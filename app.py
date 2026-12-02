@@ -49,16 +49,36 @@ BASE_DIR = resource_dir()
 
 def settings_path():
     root = os.environ.get("APPDATA") or os.path.expanduser("~")
-    d = os.path.join(root, "MD Editor")  # nama folder lama dipertahankan agar pengaturan pengguna tidak hilang
+    d = os.path.join(root, "Anemo")
+    migrate_legacy_settings(os.path.join(root, "MD Editor"), d)
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, "settings.json")
 
 
+def migrate_legacy_settings(old_dir, new_dir):
+    """Pindahkan pengaturan dari folder lama (nama app dulu: MD Editor), lalu hapus folder lama."""
+    old_file = os.path.join(old_dir, "settings.json")
+    new_file = os.path.join(new_dir, "settings.json")
+    try:
+        if os.path.isfile(old_file) and not os.path.exists(new_file):
+            os.makedirs(new_dir, exist_ok=True)
+            os.replace(old_file, new_file)
+        if os.path.isdir(old_dir):
+            for name in ("settings.json", "runtime.json"):
+                path = os.path.join(old_dir, name)
+                if os.path.isfile(path):
+                    os.remove(path)
+            os.rmdir(old_dir)  # hanya berhasil kalau sudah kosong
+    except OSError:
+        pass
+
+
 SETTINGS_PATH = settings_path()
 RUNTIME_PATH = os.path.join(os.path.dirname(SETTINGS_PATH), "runtime.json")
-APP_ID = "md-editor-desktop"
+APP_ID = "anemo-desktop"
+APP_USER_MODEL_ID = "Anemo.Editor"  # sama dengan AppUserModelID di installer
 HANDOFF_VERSION = 1
-HANDOFF_HEADER = "X-MD-Editor-Token"
+HANDOFF_HEADER = "X-Anemo-Token"
 MAX_HANDOFF_BYTES = 64 * 1024
 
 
@@ -86,7 +106,7 @@ class WindowsInstanceMutex:
             self.kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
             self.kernel32.CloseHandle.restype = wintypes.BOOL
             scope = os.path.normcase(os.path.abspath(RUNTIME_PATH)).encode("utf-8")
-            name = "Local\\MD-Editor-" + hashlib.sha256(scope).hexdigest()
+            name = "Local\\Anemo-" + hashlib.sha256(scope).hexdigest()
             self.handle = self.kernel32.CreateMutexW(None, False, name)
             if not self.handle:
                 raise ctypes.WinError(ctypes.get_last_error())
@@ -586,8 +606,20 @@ def claim_instance_or_handoff(mutex, file_path, timeout=30):
         time.sleep(0.1)
 
 
+def set_app_user_model_id():
+    """Beri Windows identitas app yang tetap, agar taskbar dan Start mengelompokkannya dengan benar."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+    except (OSError, AttributeError):
+        pass
+
+
 def main():
     file_path = sys.argv[1] if len(sys.argv) > 1 else None
+    set_app_user_model_id()
     mutex = WindowsInstanceMutex()
     httpd = None
     try:

@@ -19,6 +19,21 @@ python -m PyInstaller "Anemo.spec" --noconfirm --clean
 
 Hasil ada di `dist/Anemo/`. Tutup `Anemo.exe` yang sedang berjalan sebelum build, karena file-nya terkunci.
 
+Installer (Inno Setup 6), dijalankan setelah build di atas:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Anemo.iss
+```
+
+Hasil: `installer/Output/Anemo-Setup-<versi>.exe`.
+
+## Aturan instalasi (jaga agar install/uninstall tetap bersih)
+
+- Semua jejak di registry (Open with, ProgID, Default apps, App Paths) **hanya** ditulis oleh `installer/Anemo.iss`, dengan flag `uninsdelete*` supaya hilang saat uninstall. Jangan menulis registry dari `app.py`.
+- Jangan pernah mengganti `AppId` di `installer/Anemo.iss`.
+- Pengaturan user ada di `%APPDATA%\Anemo`. Folder lama `%APPDATA%\MD Editor` dimigrasikan otomatis oleh `app.py`.
+- Saat test, jangan mendaftarkan `dist/` atau folder dev lain ke Open with. Itulah asal sampah "MD-Editor" dulu.
+
 ## Wajib: commit dan push
 
 Setiap pekerjaan **wajib di-commit dan di-push** ke `origin` sebelum dianggap selesai.
