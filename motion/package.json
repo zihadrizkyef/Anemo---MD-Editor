@@ -1,0 +1,21 @@
+{
+  "name": "anemo-motion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motion design promo untuk README Anemo, dibuat dengan Remotion",
+  "scripts": {
+    "start": "remotion studio",
+    "render": "remotion render AnemoPromo ../docs/promo.mp4 --codec=h264",
+    "still": "remotion still AnemoPromo ../docs/promo-still.png --frame=150"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "7.0.2"
+  }
+}

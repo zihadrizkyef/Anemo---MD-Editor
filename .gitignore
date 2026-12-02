@@ -12,3 +12,7 @@ vendor/package-lock.json
 
 # Frames captured while recording the demo video.
 demo/build/
+
+# Motion promo (Remotion). Dependensi dan hasil render sementara.
+motion/node_modules/
+motion/out/

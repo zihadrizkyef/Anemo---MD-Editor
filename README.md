@@ -2,9 +2,9 @@
 
 **Editor Markdown desktop untuk Windows — preview-nya bisa langsung diketik.**
 
-![Anemo demo](docs/demo.gif)
+![Anemo, promo animasi](docs/promo.gif)
 
-[![Demo 30 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-demo%2030%20detik-d61f69)](docs/demo.mp4)
+[![Tonton promo 36 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-promo%2036%20detik-d61f69)](docs/promo.mp4)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![Offline](https://img.shields.io/badge/100%25-offline-2ea44f)
@@ -89,7 +89,7 @@ script.js         tab, parsing & render Markdown, autosave, tema, ekspor
 rich-editor.js    bundle Milkdown Crepe (preview yang bisa diedit) — hasil generate
 vendor/           sumber bundle + cara membuat ulang (lihat vendor/README.md)
 test_*.py         test end-to-end headless lewat DevTools protocol
-demo/             perekam video demo 30 detik (lihat di bawah)
+motion/           promo animasi Remotion, dipakai di README (lihat di bawah)
 ```
 
 Aplikasi berjalan sepenuhnya lokal: `webview` memuat halaman dari
@@ -104,15 +104,22 @@ python test_open_and_theme.py   # buka via ?path= dan keterbacaan UI tema gelap
 python test_packaged_exe.py     # exe hasil build (jalankan setelah aplikasi hidup)
 ```
 
-## Membuat ulang video demo
+## Membuat ulang promo
 
-`docs/demo.gif` dan `docs/demo.mp4` direkam otomatis: skrip menjalankan
-front end di Edge headless, memainkan 30 detik skenario, menangkap frame lewat
-Chrome DevTools Protocol, lalu menyusunnya dengan ffmpeg.
+`docs/promo.mp4` dibuat dengan [Remotion](https://www.remotion.dev): adegan
+dibangun dengan React, bukan rekaman layar. Sumbernya ada di `motion/`.
 
 ```powershell
-python demo/record.py           # rekam ulang + encode
-python demo/record.py --smoke   # satu frame, untuk cek cepat
+cd motion
+npm install
+npm start           # buka studio: pratinjau dan ubah adegan
+npm run render      # hasilkan ../docs/promo.mp4
 ```
 
-Butuh `ffmpeg` dan `pip install websocket-client`.
+GIF di atas dibuat dari MP4 dengan ffmpeg, dijalankan dari folder utama repo:
+
+```powershell
+ffmpeg -y -i docs/promo.mp4 -vf "fps=12,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" docs/promo.gif
+```
+
+Butuh Node.js. Remotion mengunduh Chromium sendiri saat render pertama.
