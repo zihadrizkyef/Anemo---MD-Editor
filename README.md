@@ -4,7 +4,7 @@
 
 ![Anemo demo](docs/demo.gif)
 
-[![Demo 30 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-demo%2030%20detik-4f46e5)](docs/demo.mp4)
+[![Demo 30 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-demo%2030%20detik-c21a5c)](docs/demo.mp4)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![Offline](https://img.shields.io/badge/100%25-offline-2ea44f)
@@ -39,7 +39,7 @@ catatan kaki (`[^1]`).
 ## Tampilan
 
 <img src="docs/screenshot-light.png" width="49%" alt="Mode split, tema terang">
-<img src="docs/screenshot-dark.png" width="49%" alt="Mode split, tema gelap">
+<img src="docs/screenshot-dark.png" width="49%" alt="Mode preview, tema gelap">
 
 Kiri: sumber Markdown. Kanan: hasil render yang sama, sekaligus tempat menulis.
 
