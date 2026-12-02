@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anemo UI: 3 arah</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;background:#17101c;color:#eadff0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;padding:28px}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:#b9a9c4;margin:0 0 28px;max-width:70ch}
+.row{margin-bottom:36px}
+.row h2{font-size:15px;margin:0 0 4px}
+.row>p{margin:0 0 12px;color:#b9a9c4;max-width:80ch}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:20px}
+.stage{width:100%;aspect-ratio:960/600;position:relative;border-radius:10px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.f{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;display:flex;flex-direction:column;font-family:"Segoe UI",system-ui,sans-serif;color:var(--fg);background:var(--frame)}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--ink2)}
+.ic.on{background:var(--hover);color:var(--fg)}
+.tx{height:30px;min-width:30px;padding:0 7px;display:grid;place-items:center;border-radius:7px;color:var(--ink2);font-size:13px;font-weight:600}
+.sep{width:1px;height:16px;background:var(--line);margin:0 6px;flex:none}
+.grp{display:flex;align-items:center;gap:1px}
+.seg{display:flex;background:var(--seg);border-radius:8px;padding:2px;margin-right:4px}
+.seg b{font-weight:500;font-size:12px;padding:5px 11px;border-radius:6px;color:var(--ink2)}
+.seg b.on{background:var(--accent);color:var(--accent-fg)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px}
+.brand svg{width:18px;height:20px;stroke:none}
+.name{font-weight:500;color:var(--fg)}
+.tab{display:flex;align-items:center;gap:8px;padding:0 12px;height:32px;border-radius:8px 8px 0 0;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.tab.on{background:var(--paper);color:var(--fg);font-weight:600}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.x{opacity:.55;font-size:11px}
+.doc{max-width:560px;margin:0 auto;padding:34px 0;font-size:15px;line-height:1.7;color:var(--fg)}
+.doc h1{font-size:34px;line-height:1.15;margin:0 0 10px;font-weight:600;letter-spacing:-.01em}
+.doc h2{font-size:23px;margin:24px 0 8px;font-weight:600}
+.doc p{margin:0 0 10px}
+.doc ul{margin:0 0 12px;padding-left:22px}.doc li::marker{color:var(--accent)}
+.doc blockquote{margin:14px 0;padding:8px 14px;background:var(--quote);border-radius:8px;color:var(--ink2)}
+.doc table{border-collapse:collapse;width:100%;font-size:14px}
+.doc th,.doc td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}
+.doc th{font-weight:600;color:var(--fg)}
+.status{display:flex;justify-content:space-between;padding:0 16px;height:26px;align-items:center;font-size:11.5px;color:var(--ink2)}
+.light{--fg:#2B0A3D;--ink2:#6E5A7A;--accent:#C21A5C;--accent-fg:#fff}
+.dark{--fg:#F4E9F7;--ink2:#B5A3C0;--accent:#FF6FA8;--accent-fg:#2B0A3D}
+.a.light{--frame:#FBF7F2;--paper:#FFFEFC;--line:#E9E0D6;--hover:#F1E9DF;--seg:#F1E9DF;--quote:#FAF4EC}
+.a.dark{--frame:#1A0B24;--paper:#1F0F2B;--line:#33203F;--hover:#2A1736;--seg:#2A1736;--quote:#27143A}
+.b.light{--frame:#F6EFE7;--paper:#FFFFFF;--line:#E7DCD0;--hover:#EDE3D8;--seg:#EADFD3;--quote:#FBF3EA}
+.b.dark{--frame:#150820;--paper:#1E0E2A;--line:#2F1B3C;--hover:#2A1736;--seg:#2A1736;--quote:#27143A}
+.c.light{--frame:#2B0A3D;--paper:#FFF7EC;--line:#EBDCCB;--hover:rgba(255,255,255,.12);--seg:rgba(255,255,255,.1);--quote:#FBEBDA;--chrome:#F2E6F7;--chrome2:#BBA3C9}
+.c.dark{--frame:#12051B;--paper:#22112F;--line:#38224A;--hover:rgba(255,255,255,.1);--seg:rgba(255,255,255,.08);--quote:#2B1638;--chrome:#F2E6F7;--chrome2:#B5A3C0}
+.a .top{display:flex;align-items:center;gap:8px;padding:9px 12px}
+.a .ic,.a .tx{width:26px;min-width:26px;height:28px;padding:0}
+.a .sep{margin:0 3px}
+.a .seg b{padding:5px 9px}
+.a .tabs{display:flex;gap:2px;padding:0 12px;background:var(--frame);border-bottom:1px solid var(--line);align-items:flex-end}
+.a .tab{margin-bottom:-1px;border:1px solid transparent;border-bottom:0}
+.a .tab.on{border-color:var(--line)}
+.a .page{flex:1;background:var(--paper);overflow:hidden}
+.a .status{background:var(--frame);border-top:1px solid var(--line)}
+.b .r1{display:flex;align-items:flex-end;padding:8px 14px 0;gap:14px}
+.b .r1 .tabsb{display:flex;gap:2px;flex:1;margin-left:6px}
+.b .r1 .tab{height:34px}
+.b .r1 .act{display:flex;gap:6px;align-items:center;padding-bottom:4px}
+.b .r2{background:var(--paper);display:flex;align-items:center;padding:6px 14px;gap:2px;border-bottom:1px solid var(--line)}
+.b .page{flex:1;background:var(--paper);overflow:hidden}
+.b .status{background:var(--frame)}
+.c{color:var(--chrome)}
+.c .ic,.c .tx,.c .seg b,.c .tab,.c .status{color:var(--chrome2)}
+.c .seg b.on{color:var(--accent-fg)}
+.c .sep{background:rgba(255,255,255,.18)}
+.c .tab{border-radius:8px;height:30px}
+.c .tab.on{background:rgba(255,255,255,.12);color:var(--chrome)}
+.c .top{display:flex;align-items:center;gap:12px;padding:10px 16px 6px}
+.c .tabs{display:flex;gap:4px;padding:0 16px 8px}
+.c .name{color:var(--chrome)}
+.c .sheet{flex:1;margin:0 12px;background:var(--paper);border-radius:12px 12px 0 0;overflow:hidden}
+.c .sheet .bar{display:flex;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line)}
+.c .sheet .ic,.c .sheet .tx{color:var(--ink2)}
+.c .sheet .sep{background:var(--line)}
+</style></head><body>
+<h1>Anemo: tiga arah tampilan</h1>
+<p class="lead">Permukaan: <b>Operate</b> (menulis dan mengedit dokumen). Chrome harus mundur, dokumen yang jadi panggung. Aksen magenta hanya untuk status aktif, penanda, dan kursor. Setiap arah ditampilkan terang dan gelap.</p>
+<div id="root"></div>
+<script>
+const I={
+ undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+ redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+ quote:'<path d="M5 8h5v5a4 4 0 0 1-4 4"/><path d="M14 8h5v5a4 4 0 0 1-4 4"/>',
+ code:'<path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/>',
+ block:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 10-2 2 2 2"/><path d="m15 10 2 2-2 2"/>',
+ ul:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/>',
+ ol:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5.5 5.5 5v3M4 17.5h2l-2 2h2"/>',
+ task:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',
+ table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+ hr:'<path d="M4 12h16"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+ moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+ folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/>',
+ doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'
+};
+const ic=(n,on)=>`<span class="ic${on?' on':''}"><svg viewBox="0 0 24 24">${I[n]}</svg></span>`;
+const tx=t=>`<span class="tx">${t}</span>`;
+const sep='<span class="sep"></span>';
+const mark='<svg viewBox="47 47 162 175"><path d="M66 222C100 215 120 190 125 140 128 100 128 70 130 47 100 60 60 90 52 150 50 180 55 205 66 222Z" fill="var(--accent)"/><path d="M190 222C156 215 136 190 131 140 128 100 128 70 126 47 156 60 196 90 204 150 206 180 201 205 190 222Z" fill="currentColor"/></svg>';
+const fmt=()=>[ic('undo'),ic('redo'),sep,tx('<b>B</b>'),tx('<i>I</i>'),tx('<s>S</s>'),sep,tx('H1'),tx('H2'),tx('H3'),sep,ic('quote'),ic('code'),ic('block'),sep,ic('ul'),ic('ol'),ic('task'),sep,ic('link'),ic('img'),ic('table'),ic('hr')].join('');
+const seg='<div class="seg"><b>Edit</b><b>Split</b><b class="on">Preview</b></div>';
+const acts=t=>`${seg}${ic(t==='dark'?'sun':'moon')}${ic('folder')}${ic('save')}${ic('doc')}`;
+const doc=`<div class="doc"><h1>Catatan Proyek</h1><p>Dokumen ini dibuka lewat klik dua kali, jadi editor langsung aktif.</p><h2>Rencana</h2><ul><li>Susun draft</li><li>Review bersama tim</li><li>Publish</li></ul><blockquote>Preview bisa langsung diedit tanpa pindah panel.</blockquote><table><tr><th>Fitur</th><th>Status</th></tr><tr><td>Edit preview</td><td>Selesai</td></tr><tr><td>Tema gelap</td><td>Diperbaiki</td></tr></table></div>`;
+const tabs=`<div class="tab on">catatan.md <span class="dot"></span><span class="x">✕</span></div><div class="tab">roadmap.md <span class="x">✕</span></div>`;
+const st='<div class="status"><span>56 kata · 293 karakter · 1 min baca</span><span>Tersimpan otomatis</span></div>';
+const V={
+a:t=>`<div class="top"><div class="brand">${mark}<span class="name">catatan.md</span></div><div class="grp" style="flex:1">${fmt()}</div><div class="grp" style="gap:4px">${acts(t)}</div></div><div class="tabs">${tabs}</div><div class="page">${doc}</div>${st}`,
+b:t=>`<div class="r1"><div class="brand">${mark}</div><div class="tabsb">${tabs}</div><div class="act">${acts(t)}</div></div><div class="r2">${fmt()}</div><div class="page">${doc}</div>${st}`,
+c:t=>`<div class="top"><div class="brand">${mark}<span class="name">catatan.md</span></div><div style="flex:1"></div><div class="grp" style="gap:4px">${acts(t)}</div></div><div class="tabs">${tabs}</div><div class="sheet"><div class="bar"><div class="grp">${fmt()}</div></div>${doc}</div>${st}`
+};
+const T={a:['A. Konservatif','Struktur sama persis. Yang berubah: ikon emoji berwarna jadi garis satu warna, krem cokelat yang keruh jadi krem netral, tab aktif menyatu dengan dokumen.'],
+b:['B. Strong-fit (rekomendasi)','Tab pindah ke baris atas bersama tombol, toolbar tinggal satu baris tipis. Kertas dokumen putih hangat, bingkai krem. Ruang terbesar untuk tulisan.'],
+c:['C. Divergen','Bingkai plum, dokumen seperti selembar kertas krem di atasnya. Paling khas dan paling dekat ke icon, tapi paling berat di mode terang.']};
+const root=document.getElementById('root');
+for(const k of ['a','b','c']){
+ root.insertAdjacentHTML('beforeend',`<div class="row" id="${k}"><h2>${T[k][0]}</h2><p>${T[k][1]}</p><div class="pair">${['light','dark'].map(t=>`<div class="stage"><div class="f ${k} ${t}">${V[k](t)}</div></div>`).join('')}</div></div>`);
+}
+function fit(){document.querySelectorAll('.stage').forEach(s=>{const f=s.firstElementChild;f.style.transform=`scale(${s.clientWidth/960})`})}
+addEventListener('resize',fit);fit();
+</script></body></html>
