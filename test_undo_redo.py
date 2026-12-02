@@ -1,4 +1,4 @@
-"""Headless acceptance test for MD Editor's undo / redo.
+"""Headless acceptance test for Anemo's undo / redo.
 
 Covers:
   1. toolbar buttons enable only when there is something to step into

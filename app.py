@@ -1,6 +1,6 @@
-"""MD Editor desktop app.
+"""Anemo desktop app.
 
-Built into a standalone MD Editor.exe (via PyInstaller) that can be set as
+Built into a standalone Anemo.exe (via PyInstaller) that can be set as
 the default "Open with" app for .md files in Windows. Renders in its own
 native window (via pywebview / Edge WebView2) -- no browser tab involved.
 
@@ -49,7 +49,7 @@ BASE_DIR = resource_dir()
 
 def settings_path():
     root = os.environ.get("APPDATA") or os.path.expanduser("~")
-    d = os.path.join(root, "MD Editor")
+    d = os.path.join(root, "MD Editor")  # nama folder lama dipertahankan agar pengaturan pengguna tidak hilang
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, "settings.json")
 
@@ -103,7 +103,7 @@ class WindowsInstanceMutex:
             return True
         if result == 0x102:  # WAIT_TIMEOUT: another instance owns it
             return False
-        raise OSError("Could not acquire the MD Editor instance mutex")
+        raise OSError("Could not acquire the Anemo instance mutex")
 
     def close(self):
         if self.handle is not None:
@@ -371,7 +371,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if base_rev and base_rev != "-" and base_rev != file_revision(path):
             self.send_json(409, {
                 "error": "conflict",
-                "message": "File sudah berubah di luar MD Editor.",
+                "message": "File sudah berubah di luar Anemo.",
                 "revision": file_revision(path),
             })
             return
@@ -581,7 +581,7 @@ def claim_instance_or_handoff(mutex, file_path, timeout=30):
         if handoff_to_existing(file_path, request_id):
             return False
         if time.monotonic() >= deadline:
-            raise RuntimeError("The existing MD Editor instance is not responding; "
+            raise RuntimeError("The existing Anemo instance is not responding; "
                                "close it and open the file again.")
         time.sleep(0.1)
 
@@ -613,7 +613,7 @@ def run_desktop(httpd, file_path, webview):
     if file_path:
         url += "?path=" + urllib.parse.quote(os.path.abspath(file_path))
 
-    title = os.path.basename(file_path) + " - MD Editor" if file_path else "MD Editor"
+    title = os.path.basename(file_path) + " - Anemo" if file_path else "Anemo"
 
     win_state = load_settings().get("window", {})
     maximized = bool(win_state.get("maximized", False))

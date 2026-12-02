@@ -1,4 +1,4 @@
-/* Rich-text (WYSIWYG) editor bridge for MD Editor.
+/* Rich-text (WYSIWYG) editor bridge for Anemo.
  *
  * Milkdown Crepe renders and edits Markdown directly, so the preview pane
  * becomes a real rich-text editor while the on-disk format stays plain

@@ -1,4 +1,4 @@
-"""Verify the *packaged* MD Editor.exe serves a working rich preview.
+"""Verify the *packaged* Anemo.exe serves a working rich preview.
 
 Connects to the local server the running exe opened and drives the page in a
 headless browser, proving the bundled assets (rich-editor.js/css) are wired up
@@ -18,11 +18,11 @@ DEBUG_PORT = 9350
 
 
 def find_app_port():
-    """Discover the port the running MD Editor.exe is listening on."""
+    """Discover the port the running Anemo.exe is listening on."""
     try:
         out = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
-             "Get-Process 'MD Editor' -ErrorAction SilentlyContinue | "
+             "Get-Process 'Anemo' -ErrorAction SilentlyContinue | "
              "ForEach-Object { Get-NetTCPConnection -OwningProcess $_.Id -State Listen "
              "-ErrorAction SilentlyContinue } | "
              "Select-Object -ExpandProperty LocalPort"],

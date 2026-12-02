@@ -17,14 +17,14 @@ import urllib.request
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 DEBUG_PORT = 9370
 EXE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "dist", "MD Editor", "MD Editor.exe")
+                   "dist", "Anemo", "Anemo.exe")
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "screenshots")
 
 
 def find_app_port():
     out = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
-         "Get-Process 'MD Editor' -ErrorAction SilentlyContinue | "
+         "Get-Process 'Anemo' -ErrorAction SilentlyContinue | "
          "ForEach-Object { Get-NetTCPConnection -OwningProcess $_.Id -State Listen "
          "-ErrorAction SilentlyContinue } | "
          "Select-Object -ExpandProperty LocalPort"],

@@ -1,8 +1,8 @@
-# MD Editor
+# Anemo
 
 **Editor Markdown desktop untuk Windows — preview-nya bisa langsung diketik.**
 
-![MD Editor demo](docs/demo.gif)
+![Anemo demo](docs/demo.gif)
 
 [![Demo 30 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-demo%2030%20detik-4f46e5)](docs/demo.mp4)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)
@@ -45,8 +45,8 @@ Kiri: sumber Markdown. Kanan: hasil render yang sama, sekaligus tempat menulis.
 
 ## Mulai pakai
 
-Unduh folder `MD Editor` hasil build, taruh di mana saja, lalu jalankan
-`MD Editor.exe`. Tidak ada langkah instalasi.
+Unduh folder `Anemo` hasil build, taruh di mana saja, lalu jalankan
+`Anemo.exe`. Tidak ada langkah instalasi.
 
 ## Build dari sumber
 
@@ -54,10 +54,10 @@ Butuh Windows dan Python 3.13.
 
 ```powershell
 pip install pywebview
-python -m PyInstaller "MD Editor.spec" --noconfirm --clean
+python -m PyInstaller "Anemo.spec" --noconfirm --clean
 ```
 
-Hasilnya ada di `dist/MD Editor/`. Tutup `MD Editor.exe` yang sedang berjalan
+Hasilnya ada di `dist/Anemo/`. Tutup `Anemo.exe` yang sedang berjalan
 sebelum build ulang, karena file-nya terkunci.
 
 Menjalankan langsung dari sumber:

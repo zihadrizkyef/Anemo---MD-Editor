@@ -1,4 +1,4 @@
-"""Headless acceptance test for MD Editor's multi-tab support.
+"""Headless acceptance test for Anemo's multi-tab support.
 
 Covers the reported workflow:
 

@@ -4,7 +4,7 @@ Panduan untuk semua agent AI dan kontributor di repo ini.
 
 ## Proyek
 
-MD Editor: aplikasi desktop Windows untuk mengedit file Markdown.
+Anemo: aplikasi desktop Windows untuk mengedit file Markdown.
 
 - `app.py`: backend Python (pywebview + server HTTP lokal), dibungkus jadi `.exe` dengan PyInstaller.
 - `index.html`, `script.js`, `style.css`: tampilan dan logika editor (multi tab).
@@ -14,10 +14,10 @@ MD Editor: aplikasi desktop Windows untuk mengedit file Markdown.
 ## Build
 
 ```powershell
-python -m PyInstaller "MD Editor.spec" --noconfirm --clean
+python -m PyInstaller "Anemo.spec" --noconfirm --clean
 ```
 
-Hasil ada di `dist/MD Editor/`. Tutup `MD Editor.exe` yang sedang berjalan sebelum build, karena file-nya terkunci.
+Hasil ada di `dist/Anemo/`. Tutup `Anemo.exe` yang sedang berjalan sebelum build, karena file-nya terkunci.
 
 ## Wajib: commit dan push
 

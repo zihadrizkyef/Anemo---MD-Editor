@@ -523,7 +523,7 @@ let watchTimer = null;
 let openEventTimer = null;
 let openEventPolling = false;
 
-const DEFAULT_CONTENT = `# Selamat Datang di MD Editor
+const DEFAULT_CONTENT = `# Selamat Datang di Anemo
 
 Ini adalah editor **Markdown** dengan pratinjau langsung.
 
@@ -1188,7 +1188,7 @@ async function saveTab(tab, manual = false) {
         tab.diskRevision = data.revision || tab.diskRevision;
         tab.externalChange = true;
         tab.alertMode = manual ? "conflict" : "changed";
-        tab.status = "Belum disimpan: file berubah di luar MD Editor";
+        tab.status = "Belum disimpan: file berubah di luar Anemo";
         return false;
       }
       if (!res.ok) throw new Error(data.error || "Gagal menyimpan");
@@ -1217,13 +1217,13 @@ function showAlert(mode) {
   alertMode = mode;
   if (mode === "conflict") {
     fileAlertTextEl.textContent =
-      "File berubah di luar MD Editor dan versi di layar belum tersimpan. " +
+      "File berubah di luar Anemo dan versi di layar belum tersimpan. " +
       "Pilih mana yang dipertahankan:";
     fileAlertPrimaryEl.textContent = "Muat ulang dari disk";
     fileAlertSecondaryEl.textContent = "Timpa dengan versi saya";
   } else {
     fileAlertTextEl.textContent =
-      "File ini berubah di luar MD Editor. Versi di layar tidak ikut diperbarui, " +
+      "File ini berubah di luar Anemo. Versi di layar tidak ikut diperbarui, " +
       "dan autosave dijeda agar perubahan lain tidak tertimpa.";
     fileAlertPrimaryEl.textContent = "Muat ulang dari disk";
     fileAlertSecondaryEl.textContent = "Pertahankan versi saya";
@@ -1290,7 +1290,7 @@ async function checkForExternalChange() {
              `${deltaChars >= 0 ? "+" : ""}${deltaChars} karakter`;
     }
   }
-  saveStatusEl.textContent = `File berubah di luar MD Editor${delta ? ` (${delta})` : ""}`;
+  saveStatusEl.textContent = `File berubah di luar Anemo${delta ? ` (${delta})` : ""}`;
   if (alertMode !== "conflict") showAlert("changed");
   if (activeTab()) { activeTab().externalChange = true; activeTab().alertMode = alertMode; activeTab().status = saveStatusEl.textContent; }
 }
@@ -1382,7 +1382,7 @@ fileAlertDismissEl.addEventListener("click", () => {
   const tab = activeTab();
   if (tab) tab.alertMode = null;
   if (externalChange) {
-    saveStatusEl.textContent = "File berubah di luar MD Editor; autosave dijeda";
+    saveStatusEl.textContent = "File berubah di luar Anemo; autosave dijeda";
   }
 });
 
@@ -1826,7 +1826,7 @@ async function saveFile() {
         diskRevision = data.revision || diskRevision;
         externalChange = true;
         showAlert("conflict");
-        saveStatusEl.textContent = "Belum disimpan: file berubah di luar MD Editor";
+        saveStatusEl.textContent = "Belum disimpan: file berubah di luar Anemo";
         return;
       }
       if (!res.ok) throw new Error(data.error || "Gagal menyimpan");

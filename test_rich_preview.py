@@ -1,4 +1,4 @@
-"""Headless acceptance test for MD Editor's rich preview.
+"""Headless acceptance test for Anemo's rich preview.
 
 Covers what the feature is judged on:
   1. every inline/block toolbar command applied from a preview selection

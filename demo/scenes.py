@@ -3,7 +3,7 @@ import time
 
 MAIN_DOC = """# Catatan Rilis 2.0
 
-**MD Editor** adalah editor Markdown desktop untuk Windows: ringan, offline,
+**Anemo** adalah editor Markdown desktop untuk Windows: ringan, offline,
 dan hasil preview-nya bisa langsung diketik.
 
 ## Yang baru
