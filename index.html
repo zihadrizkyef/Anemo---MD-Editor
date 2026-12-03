@@ -52,6 +52,7 @@
         <button data-view="preview" class="active" title="Preview only">Preview</button>
       </div>
       <button id="themeToggle" class="icon-btn" title="Toggle theme">&#9788;</button>
+      <button id="reloadBtn" class="icon-btn" title="Muat ulang dari disk" aria-label="Muat ulang dari disk" disabled>&#8635;</button>
       <button id="openBtn" class="icon-btn" title="Open .md file">&#128194;</button>
       <button id="saveBtn" class="icon-btn" title="Save as .md (Ctrl+S)">&#128190;</button>
       <button id="exportHtmlBtn" class="icon-btn" title="Export as .html">&#128196;</button>
@@ -61,17 +62,20 @@
 
   <nav class="tabbar" id="tabbar" aria-label="Dokumen terbuka"></nav>
 
+  <!-- Lives outside the panes on purpose: an external change must be visible in
+       every view mode, including preview-only where the editor pane is hidden. -->
+  <div class="file-alert" id="fileAlert" hidden>
+    <span class="file-alert-icon" aria-hidden="true">&#9888;</span>
+    <span class="file-alert-text" id="fileAlertText"></span>
+    <span class="file-alert-actions">
+      <button type="button" id="fileAlertPrimary" class="alert-btn alert-btn-primary">Muat ulang dari disk</button>
+      <button type="button" id="fileAlertSecondary" class="alert-btn">Pertahankan versi saya</button>
+      <button type="button" id="fileAlertDismiss" class="alert-btn alert-btn-ghost" title="Tutup peringatan">&times;</button>
+    </span>
+  </div>
+
   <main class="workspace" id="workspace">
     <section class="pane editor-pane" id="editorPane">
-      <div class="file-alert" id="fileAlert" hidden>
-        <span class="file-alert-icon" aria-hidden="true">&#9888;</span>
-        <span class="file-alert-text" id="fileAlertText"></span>
-        <span class="file-alert-actions">
-          <button type="button" id="fileAlertPrimary" class="alert-btn alert-btn-primary">Muat ulang dari disk</button>
-          <button type="button" id="fileAlertSecondary" class="alert-btn">Pertahankan versi saya</button>
-          <button type="button" id="fileAlertDismiss" class="alert-btn alert-btn-ghost" title="Tutup peringatan">&times;</button>
-        </span>
-      </div>
       <textarea id="editor" spellcheck="false" placeholder="Tulis Markdown di sini..."></textarea>
     </section>
     <div class="divider" id="divider"></div>

@@ -236,6 +236,23 @@ body {
 .icon-btn:hover {
   background: var(--btn-hover);
 }
+.icon-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.icon-btn:disabled:hover {
+  background: var(--bg);
+}
+/* A file that moved on disk lights up the persistent reload action, so the
+   flow stays reachable even after the banner has been dismissed. */
+.icon-btn.reload-attention {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.icon-btn.reload-attention:hover {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg));
+}
 
 /* Workspace */
 .workspace {
@@ -643,12 +660,14 @@ body {
 .statusbar .dot { opacity: .5; }
 .statusbar .spacer { flex: 1; }
 
-/* External-change alert above the editor */
+/* External-change alert above the workspace. It is a sibling of the view panes
+   so preview-only mode cannot hide the only "reload from disk" affordance. */
 .file-alert {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
   padding: 8px 14px;
   font-size: 12.5px;
   color: var(--fg);

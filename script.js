@@ -485,6 +485,7 @@ const viewSwitch = document.getElementById("viewSwitch");
 const themeToggle = document.getElementById("themeToggle");
 const openBtn = document.getElementById("openBtn");
 const saveBtn = document.getElementById("saveBtn");
+const reloadBtn = document.getElementById("reloadBtn");
 const exportHtmlBtn = document.getElementById("exportHtmlBtn");
 const fileInput = document.getElementById("fileInput");
 const divider = document.getElementById("divider");
@@ -699,6 +700,7 @@ function activateTab(id) {
   if (!tab.history) resetHistory(tab, tab.content || "");
   updateHistoryButtons();
   if (currentFilePath) { startWatching(); checkForExternalChange(); }
+  updateReloadButton();
 }
 
 function createTab(data = {}) {
@@ -1143,6 +1145,7 @@ function syncTabStatus(tab) {
   }
   renderTabs();
   persistTabs();
+  updateReloadButton();
 }
 
 function scheduleSave() {
@@ -1213,6 +1216,22 @@ async function saveTab(tab, manual = false) {
 }
 
 /* ---- External-change detection ---- */
+// Keep the persistent reload action in step with the active tab: enabled for
+// any real file, highlighted while disk and screen disagree. The banner can be
+// dismissed, but reload stays one click away in the toolbar.
+function updateReloadButton() {
+  const tab = activeTab();
+  const available = Boolean(currentFilePath);
+  const attention = Boolean(available && tab && tab.externalChange);
+  reloadBtn.disabled = !available;
+  reloadBtn.classList.toggle("reload-attention", attention);
+  reloadBtn.title = !available
+    ? "Muat ulang dari disk (belum ada file di disk)"
+    : attention
+      ? "File berubah di luar Anemo - muat ulang dari disk"
+      : "Muat ulang dari disk";
+}
+
 function showAlert(mode) {
   alertMode = mode;
   if (mode === "conflict") {
@@ -1223,17 +1242,19 @@ function showAlert(mode) {
     fileAlertSecondaryEl.textContent = "Timpa dengan versi saya";
   } else {
     fileAlertTextEl.textContent =
-      "File ini berubah di luar Anemo. Versi di layar tidak ikut diperbarui, " +
-      "dan autosave dijeda agar perubahan lain tidak tertimpa.";
+      "File ini berubah di luar Anemo. Muat ulang untuk menyinkronkan isi, " +
+      "atau pertahankan versi di layar. Autosave dijeda sampai kamu memilih.";
     fileAlertPrimaryEl.textContent = "Muat ulang dari disk";
     fileAlertSecondaryEl.textContent = "Pertahankan versi saya";
   }
   fileAlertEl.hidden = false;
+  updateReloadButton();
 }
 
 function hideAlert() {
   alertMode = null;
   fileAlertEl.hidden = true;
+  updateReloadButton();
 }
 
 function countNewlines(text) {
@@ -1263,22 +1284,50 @@ async function checkForExternalChange() {
   const previousDisk = lastDiskContent;
   diskRevision = revision;
   lastDiskContent = incoming;
+  const tabState = activeTab();
+  const screen = getContent().replace(newlinePattern, "\n");
 
   if (revision === knownRevision) {
     // The change on disk is the one we wrote ourselves.
     externalChange = false;
-    if (alertMode === "changed") hideAlert();
-    if (activeTab()) { activeTab().diskRevision = revision; activeTab().lastDiskContent = incoming; }
+    if (tabState) {
+      tabState.knownRevision = revision;
+      tabState.diskRevision = revision;
+      tabState.lastDiskContent = incoming;
+      tabState.externalChange = false;
+      tabState.alertMode = null;
+    }
+    hideAlert();
     return;
   }
 
-  externalChange = true;
+  if (incoming === screen) {
+    // A rewrite/touch with the same bytes: nothing to resolve, so adopt the new
+    // revision instead of nagging about a change the user cannot see.
+    knownRevision = revision;
+    externalChange = false;
+    if (tabState) {
+      tabState.knownRevision = revision;
+      tabState.diskRevision = revision;
+      tabState.lastDiskContent = incoming;
+      tabState.externalChange = false;
+      tabState.alertMode = null;
+    }
+    hideAlert();
+    return;
+  }
 
-  if (!getContent().trim() && incoming.trim()) {
+  if (!screen.trim()) {
     // Nothing typed here yet, so there is nothing to lose: just follow the file.
     loadDiskContent(data);
     hideAlert();
     return;
+  }
+
+  externalChange = true;
+  if (tabState) {
+    tabState.externalChange = true;
+    if (tabState.alertMode !== "conflict") tabState.alertMode = "changed";
   }
 
   let delta = null;
@@ -1292,7 +1341,8 @@ async function checkForExternalChange() {
   }
   saveStatusEl.textContent = `File berubah di luar Anemo${delta ? ` (${delta})` : ""}`;
   if (alertMode !== "conflict") showAlert("changed");
-  if (activeTab()) { activeTab().externalChange = true; activeTab().alertMode = alertMode; activeTab().status = saveStatusEl.textContent; }
+  if (tabState) tabState.status = saveStatusEl.textContent;
+  updateReloadButton();
 }
 
 function startWatching() {
@@ -1339,25 +1389,50 @@ function loadDiskContent(data) {
   render();
   localStorage.setItem(STORAGE_KEY, incoming);
   saveStatusEl.textContent = `Dimuat ulang dari disk (${data.path})`;
-  if (activeTab()) activeTab().dirty = false;
+  const tab = activeTab();
+  if (tab) {
+    tab.knownRevision = data.revision;
+    tab.diskRevision = data.revision;
+    tab.lastDiskContent = incoming;
+    tab.externalChange = false;
+    tab.alertMode = null;
+    tab.dirty = false;
+  }
   persistTabs();
   renderTabs();
+  updateReloadButton();
 }
 
 async function reloadFromDisk({ force = false } = {}) {
   if (!currentFilePath) return;
   const tab = activeTab();
+  const path = currentFilePath;
   try {
-    const res = await fetch(`/api/file?path=${encodeURIComponent(currentFilePath)}`);
+    const res = await fetch(`/api/file?path=${encodeURIComponent(path)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Gagal membuka file");
-    if (activeTabId !== tab.id) return;
+    // The user may have switched or closed the tab while the read was in flight.
+    if (activeTabId !== tab.id || !tabs.includes(tab) || currentFilePath !== path) return;
     loadDiskContent(data);
     hideAlert();
     if (force) saveStatusEl.textContent = `Dimuat ulang dari disk (${data.path})`;
   } catch (err) {
     saveStatusEl.textContent = `Gagal memuat ulang: ${err.message}`;
   }
+}
+
+// Toolbar route: reloading discards screen edits, so ask first when the tab is
+// dirty. The banner's primary button is already an explicit choice and calls
+// `reloadFromDisk` directly.
+function requestReload() {
+  if (!currentFilePath) return;
+  const tab = activeTab();
+  if (tab && tab.dirty) {
+    const proceed = window.confirm(
+      `Muat ulang ${tab.filename} akan membuang perubahan yang belum tersimpan. Lanjutkan?`);
+    if (!proceed) return;
+  }
+  reloadFromDisk({ force: true });
 }
 
 // "Keep mine": adopt the on-disk revision so the next autosave is allowed to
@@ -1374,16 +1449,19 @@ function keepLocalVersion() {
 }
 
 /* ---- Alert buttons ---- */
+reloadBtn.addEventListener("click", requestReload);
 fileAlertPrimaryEl.addEventListener("click", () => reloadFromDisk({ force: true }));
 fileAlertSecondaryEl.addEventListener("click", keepLocalVersion);
 fileAlertDismissEl.addEventListener("click", () => {
-  // Dismiss only silences the banner; the autosave guard stays active.
+  // Dismiss only silences the banner; the autosave guard and the toolbar
+  // reload action stay active so the user can sync later.
   hideAlert();
   const tab = activeTab();
   if (tab) tab.alertMode = null;
   if (externalChange) {
     saveStatusEl.textContent = "File berubah di luar Anemo; autosave dijeda";
   }
+  updateReloadButton();
 });
 
 
@@ -1794,6 +1872,7 @@ fileInput.addEventListener("change", () => {
     hideAlert();
     render();
     renderTabs();
+    updateReloadButton();
     scheduleSave();
   };
   reader.readAsText(file);
@@ -1825,6 +1904,13 @@ async function saveFile() {
         // Ctrl+S on a file that moved on disk: ask instead of destroying it.
         diskRevision = data.revision || diskRevision;
         externalChange = true;
+        const tab = activeTab();
+        if (tab) {
+          tab.diskRevision = diskRevision;
+          tab.externalChange = true;
+          tab.alertMode = "conflict";
+          tab.status = "Belum disimpan: file berubah di luar Anemo";
+        }
         showAlert("conflict");
         saveStatusEl.textContent = "Belum disimpan: file berubah di luar Anemo";
         return;
@@ -1834,8 +1920,19 @@ async function saveFile() {
       diskRevision = data.revision || diskRevision;
       externalChange = false;
       lastDiskContent = getContent().replace(newlinePattern, "\n");
+      const tab = activeTab();
+      if (tab) {
+        tab.knownRevision = knownRevision;
+        tab.diskRevision = diskRevision;
+        tab.externalChange = false;
+        tab.alertMode = null;
+        tab.lastDiskContent = lastDiskContent;
+        tab.dirty = false;
+        tab.status = `Tersimpan ke ${currentFilePath}`;
+      }
       hideAlert();
       saveStatusEl.textContent = `Tersimpan ke ${currentFilePath}`;
+      if (tab) syncTabStatus(tab);
       return;
     } catch (err) {
       saveStatusEl.textContent = `Gagal menyimpan: ${err.message}`;

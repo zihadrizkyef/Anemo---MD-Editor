@@ -25,7 +25,7 @@ hak admin, tanpa akun, tanpa koneksi.
 | 🪟 | **Tiga tampilan** | `Edit`, `Split`, `Preview`. Pembatas split bisa digeser. |
 | 🌗 | **Tema terang & gelap** | Berlaku untuk UI, preview, sampai file HTML hasil ekspor. Pilihan diingat di server lokal. |
 | 💾 | **Autosave + status** | Indikator di status bar: tersimpan, menyimpan, atau draft. `Ctrl+S` untuk simpan paksa. |
-| 👀 | **Deteksi perubahan dari luar** | File berubah di disk (git pull, editor lain) → muncul peringatan "muat ulang dari disk" atau "pertahankan versi saya". |
+| 👀 | **Deteksi perubahan dari luar** | File berubah di disk (git pull, editor lain) → banner muncul di semua mode tampilan dengan pilihan "muat ulang dari disk" atau "pertahankan versi saya". Tombol reload di toolbar tetap tersedia walau banner ditutup. |
 | 🖼️ | **Gambar tanpa ribet** | Paste dari clipboard atau drag-drop ke editor; file disalin ke sebelah dokumen dan dirujuk lewat path relatif. |
 | 📄 | **Ekspor HTML** | Satu file HTML mandiri, CSS-nya sudah di dalam, tema ikut. |
 | 🔗 | **Satu instance** | Klik dua kali `.md` lain di Explorer → terbuka sebagai tab baru di jendela yang sudah jalan. |
@@ -121,6 +121,7 @@ Aplikasi berjalan sepenuhnya lokal: `webview` memuat halaman dari
 
 ```powershell
 python test_multi_tab.py        # tab, handoff file kedua, autosave per tab
+python test_external_change.py  # perubahan dari luar, banner reload, keep mine
 python test_rich_preview.py     # perintah toolbar di preview, mode tampilan, tema
 python test_open_and_theme.py   # buka via ?path= dan keterbacaan UI tema gelap
 python test_packaged_exe.py     # exe hasil build (jalankan setelah aplikasi hidup)
