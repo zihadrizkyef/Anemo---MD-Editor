@@ -54,7 +54,7 @@ Diukur dengan skrip dari T1, median 5 kali start hangat di laptop dev:
 | T3 | Kerangka Tauri 2 yang menampilkan frontend | T1 | [x] |
 | T4 | Port server `/api/*` ke Rust (kontrak identik) | T3 | [x] |
 | T5 | Satu instance + buka file dari Explorer | T4 | [x] |
-| T6 | Simpan/pulihkan posisi dan ukuran jendela | T3 | [ ] |
+| T6 | Simpan/pulihkan posisi dan ukuran jendela | T3 | [x] |
 | T7 | Test berjalan terhadap backend Rust | T4, T5 | [ ] |
 | T8 | Build, installer, dan pembersihan Python | T5, T6, T7 | [ ] |
 | T9 | Pengukuran akhir dan laporan | T2, T8 | [ ] |

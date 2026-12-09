@@ -15,18 +15,15 @@
 mod api;
 mod server;
 mod settings;
+mod window_state;
 
 use std::env;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 const APP_USER_MODEL_ID: &str = "Anemo.Editor";
-const DEFAULT_WIDTH: f64 = 1280.0;
-const DEFAULT_HEIGHT: f64 = 800.0;
-const MIN_WIDTH: f64 = 760.0;
-const MIN_HEIGHT: f64 = 480.0;
 
 #[cfg(windows)]
 fn set_app_user_model_id() {
@@ -78,27 +75,133 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let parsed_url = tauri::Url::parse(&url)?;
+
+    // Read the saved window geometry before any window exists, so the first
+    // frame is already in the right place (no visible jump).
+    let settings_path = settings::settings_path();
+    let initial_window_state =
+        window_state::WindowState::from_settings(&settings::load_settings_at(&settings_path));
+
     let single_instance_queue = Arc::clone(&open_queue);
     tauri::Builder::default()
         // Must be the first plugin: it has to own the instance lock before any
         // other initialization can create a window or open a server.
-        .plugin(tauri_plugin_single_instance::init(
-            move |app, argv, cwd| {
-                handle_second_instance(app, &argv, &cwd, &single_instance_queue);
-            },
-        ))
+        .plugin(tauri_plugin_single_instance::init(move |app, argv, cwd| {
+            handle_second_instance(app, &argv, &cwd, &single_instance_queue);
+        }))
         .setup(move |app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url.clone()))
-                .title(title.clone())
-                .inner_size(DEFAULT_WIDTH, DEFAULT_HEIGHT)
-                .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
-                .icon(tauri::include_image!("icons/128x128.png"))?
-                .build()?;
+            let window =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::External(parsed_url.clone()))
+                    .title(title.clone())
+                    .inner_size(initial_window_state.width, initial_window_state.height)
+                    .min_inner_size(window_state::MIN_WIDTH, window_state::MIN_HEIGHT)
+                    // Stay hidden until the saved position/size (and maximized state)
+                    // are applied, so the window never flashes at the wrong spot.
+                    .visible(false)
+                    .icon(tauri::include_image!("icons/128x128.png"))?
+                    .build()?;
+
+            install_window_state_handlers(&window, initial_window_state.clone(), settings_path);
+            window_state::place_window(&window, &initial_window_state)?;
+            window.show()?;
             Ok(())
         })
         .run(tauri::generate_context!())?;
 
     Ok(())
+}
+
+/// Persist the real window geometry on close and remember the last *normal*
+/// rectangle while the window is not maximized/minimized.
+///
+/// Keeping the normal rectangle separately means closing a maximized window
+/// stores `maximized: true` without losing the size/position to restore to
+/// when the user unmaximizes after the next start.
+fn install_window_state_handlers(
+    window: &WebviewWindow,
+    initial_state: window_state::WindowState,
+    settings_path: PathBuf,
+) {
+    let normal_geometry = Arc::new(Mutex::new(initial_state));
+    let event_window = window.clone();
+    let event_normal = Arc::clone(&normal_geometry);
+
+    window.on_window_event(move |event| match event {
+        WindowEvent::Resized(_) | WindowEvent::Moved(_) => {
+            remember_normal_geometry(&event_window, &event_normal);
+        }
+        WindowEvent::CloseRequested { .. } => {
+            let state = closing_state(&event_window, &event_normal);
+            // Read-modify-write: the frontend may have changed `theme` (or
+            // anything else) after startup, and those keys must survive.
+            let _ = settings::update_setting_at(&settings_path, "window", state.to_json());
+        }
+        _ => {}
+    });
+}
+
+/// Record the current geometry only while it represents the normal window
+/// (Windows reports placeholder geometry while minimized or maximized).
+fn remember_normal_geometry(window: &WebviewWindow, normal: &Mutex<window_state::WindowState>) {
+    if window.is_minimized().unwrap_or(false) || window_is_maximized(window) {
+        return;
+    }
+    let Some(current) = window_state::geometry_of(window) else {
+        return;
+    };
+    *normal
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = current;
+}
+
+/// True when Windows considers the window maximized.
+///
+/// Tauri's `is_maximized` can still report the pre-maximize state while the
+/// `Resized` event that triggered it is being delivered, which would record
+/// the maximized rectangle as the "normal" one and lose the restore size.
+#[cfg(windows)]
+fn window_is_maximized(window: &WebviewWindow) -> bool {
+    #[link(name = "user32")]
+    extern "system" {
+        fn IsZoomed(hwnd: *mut std::ffi::c_void) -> i32;
+    }
+    match window.hwnd() {
+        Ok(hwnd) => unsafe { IsZoomed(hwnd.0 as *mut _) != 0 },
+        Err(_) => window.is_maximized().unwrap_or(false),
+    }
+}
+
+#[cfg(not(windows))]
+fn window_is_maximized(window: &WebviewWindow) -> bool {
+    window.is_maximized().unwrap_or(false)
+}
+
+/// Build the state to save when the window closes.
+fn closing_state(
+    window: &WebviewWindow,
+    normal: &Mutex<window_state::WindowState>,
+) -> window_state::WindowState {
+    let maximized = window_is_maximized(window);
+    let minimized = window.is_minimized().unwrap_or(false);
+
+    // A visible, non-maximized window can be read directly; this also catches
+    // a move/resize that did not emit an event we saw.
+    if !maximized && !minimized {
+        if let Some(current) = window_state::geometry_of(window) {
+            *normal
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = current.clone();
+            return current;
+        }
+    }
+
+    // Maximized (or minimized): keep the last normal width/height/position.
+    let mut state = normal
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
+    state.maximized = maximized;
+    state
 }
 
 /// Runs in the already-running instance when another `Anemo.exe` starts.
@@ -229,7 +332,10 @@ mod tests {
         let cwd = cwd();
         let relative = open_argument_path("sub/catatan.md", &cwd).expect("relative");
         assert!(relative.is_absolute());
-        assert_eq!(relative.file_name().unwrap().to_string_lossy(), "catatan.md");
+        assert_eq!(
+            relative.file_name().unwrap().to_string_lossy(),
+            "catatan.md"
+        );
         // No existence check, matching app.py.
         assert!(open_argument_path("tidak-ada-di-disk.md", &cwd).is_some());
     }

@@ -7,8 +7,19 @@ use std::env;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use serde_json::Value;
+
+/// Serializes settings writes between the HTTP server (theme and other
+/// frontend preferences) and the window-close handler.
+static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock_settings() -> MutexGuard<'static, ()> {
+    SETTINGS_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 /// `%APPDATA%` (or `$HOME` as a non-Windows fallback).
 pub fn settings_root() -> PathBuf {
@@ -69,9 +80,31 @@ pub fn load_settings_at(path: &Path) -> Value {
 }
 
 pub fn save_settings_at(path: &Path, settings: &Value) -> io::Result<()> {
+    let _guard = lock_settings();
+    write_settings_at(path, settings)
+}
+
+fn write_settings_at(path: &Path, settings: &Value) -> io::Result<()> {
     let data = serde_json::to_vec(settings)
         .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
     fs::write(path, data)
+}
+
+/// Read-modify-write one top-level key, keeping every other key untouched.
+///
+/// Used by the window-close handler: the frontend may have stored the theme
+/// (or anything else) after startup, so the settings file must be re-read
+/// instead of writing the copy loaded at launch.
+pub fn update_setting_at(path: &Path, key: &str, value: Value) -> io::Result<()> {
+    let _guard = lock_settings();
+    let mut settings = load_settings_at(path);
+    if !settings.is_object() {
+        settings = empty_object();
+    }
+    if let Value::Object(map) = &mut settings {
+        map.insert(key.to_string(), value);
+    }
+    write_settings_at(path, &settings)
 }
 
 #[cfg(test)]
@@ -167,5 +200,41 @@ mod tests {
         let value = json!({"theme": "dark", "window": {"width": 1280}});
         save_settings_at(&file, &value).unwrap();
         assert_eq!(load_settings_at(&file), value);
+    }
+
+    #[test]
+    fn update_setting_preserves_other_keys() {
+        let temp = TempDir::new("update-key");
+        let file = temp.path().join("settings.json");
+        fs::write(
+            &file,
+            r#"{"theme":"dark","window":{"width":1},"other":{"keep":true}}"#,
+        )
+        .unwrap();
+
+        let window = json!({"maximized": false, "width": 900, "height": 600, "x": 10, "y": 20});
+        update_setting_at(&file, "window", window.clone()).unwrap();
+
+        let saved = load_settings_at(&file);
+        assert_eq!(saved["theme"], "dark");
+        assert_eq!(saved["other"], json!({"keep": true}));
+        assert_eq!(saved["window"], window);
+        // The file on disk is still valid JSON.
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(serde_json::from_str::<Value>(&text).is_ok());
+    }
+
+    #[test]
+    fn update_setting_recovers_from_corrupt_file() {
+        let temp = TempDir::new("update-corrupt");
+        let file = temp.path().join("settings.json");
+        fs::write(&file, "{not json").unwrap();
+
+        update_setting_at(&file, "window", json!({"maximized": true})).unwrap();
+
+        assert_eq!(
+            load_settings_at(&file),
+            json!({"window": {"maximized": true}})
+        );
     }
 }
