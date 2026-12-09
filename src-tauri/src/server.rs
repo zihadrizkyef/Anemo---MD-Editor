@@ -9,7 +9,8 @@
 //! Deliberately not ported: `GET /api/instance` and `POST /api/open-events`.
 //! They exist only for the Python process-to-process handoff, which T5
 //! replaces with `tauri-plugin-single-instance`. `GET /api/open-events` is
-//! still served (always an empty queue for now) because the frontend polls it.
+//! still served because the frontend polls it; its queue is filled by the
+//! single-instance callback in `main.rs` through [`ServerHandle::open_queue`].
 
 use std::collections::HashMap;
 use std::env;
@@ -37,18 +38,30 @@ const BENCH_POINTS: [&str; 2] = ["editor", "rich"];
 
 type Body = Cursor<Vec<u8>>;
 
+/// Documents waiting to be opened as tabs. The single-instance callback in
+/// `main.rs` pushes into this queue and `GET /api/open-events` drains it.
+pub type OpenQueue = Arc<Mutex<Vec<String>>>;
+
+/// What the caller needs after starting the server: the port for the webview
+/// URL and the queue shared with the single-instance callback.
+pub struct ServerHandle {
+    pub port: u16,
+    pub open_queue: OpenQueue,
+}
+
 pub struct AppState {
     port: u16,
     bench_file: Option<PathBuf>,
     bench_lock: Mutex<()>,
     settings_path: PathBuf,
     pasted_images_dir: PathBuf,
-    /// Paths waiting to be opened as tabs. Always empty until T5 fills it.
-    pending_open_files: Mutex<Vec<String>>,
+    /// Paths waiting to be opened as tabs, filled by the single-instance
+    /// callback and drained by `GET /api/open-events`.
+    pending_open_files: OpenQueue,
 }
 
 impl AppState {
-    fn new(port: u16) -> Self {
+    fn new(port: u16, pending_open_files: OpenQueue) -> Self {
         let settings_path = settings::settings_path();
         let pasted_images_dir = settings_path
             .parent()
@@ -63,24 +76,25 @@ impl AppState {
             bench_lock: Mutex::new(()),
             settings_path,
             pasted_images_dir,
-            pending_open_files: Mutex::new(Vec::new()),
+            pending_open_files,
         }
     }
 }
 
-/// Start the server on a random loopback port and return that port.
+/// Start the server on a random loopback port.
 ///
 /// The accept loop runs on its own thread for the lifetime of the process;
 /// each request is handled on a short-lived thread so slow file/image reads
 /// cannot block the open-events poll or the startup benchmark marks.
-pub fn start_server() -> Result<u16, Box<dyn std::error::Error>> {
+pub fn start_server() -> Result<ServerHandle, Box<dyn std::error::Error>> {
     let server = Server::http("127.0.0.1:0").map_err(|err| err.to_string())?;
     let port = server
         .server_addr()
         .to_ip()
         .ok_or("The Anemo server did not bind to an IP address")?
         .port();
-    let state = Arc::new(AppState::new(port));
+    let open_queue: OpenQueue = Arc::new(Mutex::new(Vec::new()));
+    let state = Arc::new(AppState::new(port, Arc::clone(&open_queue)));
 
     thread::spawn(move || {
         for request in server.incoming_requests() {
@@ -89,7 +103,7 @@ pub fn start_server() -> Result<u16, Box<dyn std::error::Error>> {
         }
     });
 
-    Ok(port)
+    Ok(ServerHandle { port, open_queue })
 }
 
 fn handle_request(request: Request, state: &AppState) {
