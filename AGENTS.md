@@ -42,3 +42,7 @@ Setiap pekerjaan **wajib di-commit dan di-push** ke `origin` sebelum dianggap se
 - Commit kecil dengan pesan yang jelas.
 - Pastikan `git status` bersih dan `main` sama dengan `origin/main` di akhir pekerjaan.
 - Alasannya: pekerjaan pernah hilang karena kodenya hanya ada di satu laptop.
+
+## Pekerjaan berjalan
+
+- Startup cepat (migrasi shell ke Tauri): `docs/tasks/startup-cepat.md`. Kerjakan task sesuai urutan dan perbarui statusnya di file itu.
