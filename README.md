@@ -119,13 +119,29 @@ Aplikasi berjalan sepenuhnya lokal: `webview` memuat halaman dari
 
 ## Test
 
+Test end-to-end menjalankan **`Anemo.exe` hasil build Tauri**, bukan server
+Python atau browser headless terpisah. Build dulu (lihat bagian Build), lalu
+dari root repo:
+
 ```powershell
-python test_multi_tab.py        # tab, handoff file kedua, autosave per tab
-python test_external_change.py  # perubahan dari luar, banner reload, keep mine
-python test_rich_preview.py     # perintah toolbar di preview, mode tampilan, tema
-python test_open_and_theme.py   # buka via ?path= dan keterbacaan UI tema gelap
-python test_packaged_exe.py     # exe hasil build (jalankan setelah aplikasi hidup)
+python test_rich_preview.py    # perintah toolbar di preview, mode tampilan, tema
+python test_undo_redo.py       # undo/redo di editor sumber dan preview, per tab
+python test_multi_tab.py       # tab, file kedua lewat single instance, autosave per tab
+python test_external_change.py # perubahan dari luar, banner reload, keep mine
+python test_open_and_theme.py  # buka via ?path= dan keterbacaan UI tema gelap
+python test_single_instance.py # satu proses, handoff file, restore saat minimize
+python test_window_state.py    # simpan/pulihkan posisi, ukuran, dan maximize
+python test_packaged_exe.py    # aset tersaji dari exe + rich editor + bold
 ```
+
+Default exe ada di `src-tauri/target/release/Anemo.exe`; set `ANEMO_EXE` untuk
+memakai lokasi lain. Tidak ada `import app`: test membuka jendela sungguhan,
+menemukan port server lewat `ANEMO_TEST_PORT_FILE` (hook yang hanya aktif saat
+test), dan mengemudikan halaman lewat DevTools protocol. Butuh paket
+`websocket-client` (`pip install websocket-client`).
+
+Test menutup semua proses Anemo yang berjalan sebelum dan sesudahnya, dan
+mengembalikan `%APPDATA%\Anemo\settings.json` persis seperti semula.
 
 ## Membuat ulang promo
 

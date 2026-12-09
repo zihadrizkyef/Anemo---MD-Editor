@@ -93,6 +93,16 @@ pub fn start_server() -> Result<ServerHandle, Box<dyn std::error::Error>> {
         .to_ip()
         .ok_or("The Anemo server did not bind to an IP address")?
         .port();
+
+    // Test-only hook (T7): the end-to-end tests cannot guess a random port,
+    // so they point `ANEMO_TEST_PORT_FILE` at a file and read the port from
+    // it. Without that variable nothing is written and the app behaves
+    // exactly as it normally does. This runs after the socket is listening
+    // and before any window (or frontend request) exists.
+    if let Some(path) = test_port_file() {
+        write_port_file(&path, port)?;
+    }
+
     let open_queue: OpenQueue = Arc::new(Mutex::new(Vec::new()));
     let state = Arc::new(AppState::new(port, Arc::clone(&open_queue)));
 
@@ -104,6 +114,35 @@ pub fn start_server() -> Result<ServerHandle, Box<dyn std::error::Error>> {
     });
 
     Ok(ServerHandle { port, open_queue })
+}
+
+/// `ANEMO_TEST_PORT_FILE`, when set to a non-empty value.
+fn test_port_file() -> Option<PathBuf> {
+    env::var_os("ANEMO_TEST_PORT_FILE")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Write the bound port as plain text (`"51714\n"`).
+///
+/// The file is written to a sibling temporary path first and then renamed, so
+/// a test that polls for it never reads a half-written port. Missing parent
+/// directories are created.
+fn write_port_file(path: &Path, port: u16) -> io::Result<()> {
+    if let Some(dir) = path.parent().filter(|dir| !dir.as_os_str().is_empty()) {
+        fs::create_dir_all(dir)?;
+    }
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "anemo-port".to_string());
+    let temporary = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    let result = fs::write(&temporary, format!("{port}\n"))
+        .and_then(|()| fs::rename(&temporary, path));
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
 }
 
 fn handle_request(request: Request, state: &AppState) {
@@ -756,5 +795,28 @@ mod tests {
         assert!(!referer_matches("https://127.0.0.1:1234/", "127.0.0.1:1234"));
         assert!(!referer_matches("http://evil.test:1234/", "127.0.0.1:1234"));
         assert!(!referer_matches("not a url", "127.0.0.1:1234"));
+    }
+
+    #[test]
+    fn port_file_is_written_atomically_and_creates_directories() {
+        let root = env::temp_dir().join(format!("anemo-port-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let path = root.join("nested").join("port.txt");
+
+        write_port_file(&path, 51714).expect("port file");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "51714\n");
+
+        // A second write replaces the file instead of appending to it, and no
+        // temporary sibling is left behind.
+        write_port_file(&path, 40000).expect("port file");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "40000\n");
+        let leftovers: Vec<_> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .filter(|name| name.to_string_lossy().contains(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "temporary file left: {leftovers:?}");
+
+        let _ = fs::remove_dir_all(&root);
     }
 }
