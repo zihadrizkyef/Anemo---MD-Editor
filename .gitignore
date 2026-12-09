@@ -19,3 +19,8 @@ motion/out/
 
 # Hasil build installer (Inno Setup).
 installer/Output/
+
+# Hasil build Tauri.
+src-tauri/target/
+# Skema capability yang di-generate Tauri (untuk autocomplete IDE).
+src-tauri/gen/

@@ -51,7 +51,7 @@ Diukur dengan skrip dari T1, median 5 kali start hangat di laptop dev:
 |---|---|---|---|
 | T1 | Skrip benchmark startup + baseline | – | [x] |
 | T2 | Muat `rich-editor.js` setelah editor teks siap | T1 | [x] |
-| T3 | Kerangka Tauri 2 yang menampilkan frontend | T1 | [ ] |
+| T3 | Kerangka Tauri 2 yang menampilkan frontend | T1 | [x] |
 | T4 | Port server `/api/*` ke Rust (kontrak identik) | T3 | [ ] |
 | T5 | Satu instance + buka file dari Explorer | T4 | [ ] |
 | T6 | Simpan/pulihkan posisi dan ukuran jendela | T3 | [ ] |
