@@ -791,6 +791,9 @@ async function openFilePath(path, newTab = true) {
     } else {
       createTab(loaded);
     }
+    // The first document is now in the textarea and rendered. Report the
+    // editor point before rich-editor creation can add its own cost.
+    benchMark("editor");
     startWatching(); initRichEditor();
   } catch (err) { saveStatusEl.textContent = `Gagal membuka file: ${err.message}`; }
 }
@@ -909,6 +912,7 @@ async function initRichEditor() {
     richHost.hidden = false;
     preview.hidden = true;
     applyRichTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+    benchMarkSoon("rich");
     return handle;
   })();
 
@@ -1502,6 +1506,36 @@ function restoreTabs() {
   return tabs.length > 0;
 }
 
+/* ===================== Startup benchmark (opt-in) =====================
+   app.py injects `window.__ANEMO_BENCH__ = true` only when ANEMO_BENCH_FILE
+   is set for a bench run. Without that flag nothing below does any work:
+   no request is made and the app behaves exactly as it normally does. */
+const benchEnabled = window.__ANEMO_BENCH__ === true;
+const benchSent = {};
+
+function benchMark(point) {
+  if (!benchEnabled || benchSent[point]) return;
+  benchSent[point] = true;
+  // Absolute epoch milliseconds (not page-relative), so the PowerShell
+  // benchmark can subtract its own pre-launch start time.
+  const stamp = performance.timeOrigin + performance.now();
+  fetch("/api/bench-mark", {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ point, t: stamp }),
+  }).catch(() => {});
+}
+
+// Let the current task finish and layout settle before reporting. A plain
+// timeout is used instead of requestAnimationFrame because a WebView2 window
+// that has not been shown/composited yet does not get animation frames, which
+// would delay the mark until the first paint rather than report readiness.
+function benchMarkSoon(point) {
+  if (!benchEnabled || benchSent[point]) return;
+  setTimeout(() => benchMark(point), 0);
+}
+
 async function init() {
   const savedContent = localStorage.getItem(STORAGE_KEY);
   const savedFilename = localStorage.getItem(STORAGE_FILENAME);
@@ -1540,6 +1574,7 @@ async function init() {
     createTab({ content: savedContent !== null ? savedContent : DEFAULT_CONTENT, filename: savedFilename || "untitled.md" });
   }
   render();
+  benchMarkSoon("editor");
   startOpenEventPolling();
   // Bring up the rich preview editor once the initial document is loaded.
   initRichEditor();

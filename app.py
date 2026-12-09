@@ -22,6 +22,7 @@ import secrets
 import hmac
 import hashlib
 import tempfile
+import math
 
 # Importing the backend must not initialize a GUI (or require pywebview).
 # The desktop dependency is loaded only by main().
@@ -80,6 +81,14 @@ APP_USER_MODEL_ID = "Anemo.Editor"  # sama dengan AppUserModelID di installer
 HANDOFF_VERSION = 1
 HANDOFF_HEADER = "X-Anemo-Token"
 MAX_HANDOFF_BYTES = 64 * 1024
+
+# Startup benchmark instrumentation. It is active only when the benchmark
+# script sets ANEMO_BENCH_FILE before launching the app, so a normal launch is
+# byte-for-byte the same as before: no injected script and no extra endpoint.
+BENCH_FILE = os.environ.get("ANEMO_BENCH_FILE") or None
+BENCH_POINTS = {"editor", "rich"}
+BENCH_MARK_MAX_BYTES = 4096
+_bench_lock = threading.Lock()
 
 
 class WindowsInstanceMutex:
@@ -180,12 +189,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.handle_get_settings()
         if parsed.path == "/api/image":
             return self.handle_get_image(parsed)
+        if BENCH_FILE and parsed.path in ("/", "/index.html"):
+            return self.serve_index_with_bench()
         if parsed.path == "/":
             self.path = "/index.html"
         return super().do_GET()
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/bench-mark":
+            return self.handle_bench_mark()
         if parsed.path == "/api/open-events":
             return self.handle_open_event()
         if parsed.path == "/api/save":
@@ -196,6 +209,66 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.handle_upload_image(parsed)
         self.send_response(404)
         self.end_headers()
+
+    def serve_index_with_bench(self):
+        """Serve index.html with the opt-in bench flag injected (bench runs only)."""
+        try:
+            with open(os.path.join(BASE_DIR, "index.html"), "r", encoding="utf-8") as f:
+                html = f.read()
+        except OSError as e:
+            return self.send_json(500, {"error": str(e)})
+        flag = "<head>\n<script>window.__ANEMO_BENCH__ = true;</script>"
+        if "<head>" in html:
+            html = html.replace("<head>", flag, 1)
+        else:
+            html = flag + html
+        data = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def handle_bench_mark(self):
+        """Append one startup timing mark to ANEMO_BENCH_FILE.
+
+        The frontend cannot write files, and the absolute epoch timestamp it
+        sends is comparable with the benchmark script's own start time.
+        """
+        if not BENCH_FILE:
+            self.send_response(404)
+            self.end_headers()
+            return
+        if not self.is_local_request():
+            return self.send_json(403, {"error": "local requests only"})
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= BENCH_MARK_MAX_BYTES:
+                raise ValueError("invalid body length")
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("expected an object")
+            point = payload.get("point")
+            stamp = payload.get("t")
+            if point not in BENCH_POINTS:
+                raise ValueError("unknown point")
+            if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):
+                raise ValueError("invalid timestamp")
+            stamp = float(stamp)
+            if not math.isfinite(stamp):
+                raise ValueError("invalid timestamp")
+        except (ValueError, UnicodeError):
+            return self.send_json(400, {"error": "invalid bench mark"})
+        with _bench_lock:
+            try:
+                with open(BENCH_FILE, "a", encoding="utf-8") as f:
+                    f.write(f"{point} {int(round(stamp))}\n")
+                    f.flush()
+                    os.fsync(f.fileno())
+            except OSError as e:
+                return self.send_json(500, {"error": str(e)})
+        return self.send_json(200, {"ok": True})
 
     def is_local_request(self):
         """Allow normal same-origin browser polling, not cross-site fetches."""

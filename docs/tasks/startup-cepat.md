@@ -49,7 +49,7 @@ Diukur dengan skrip dari T1, median 5 kali start hangat di laptop dev:
 
 | ID | Judul | Bergantung pada | Status |
 |---|---|---|---|
-| T1 | Skrip benchmark startup + baseline | – | [ ] |
+| T1 | Skrip benchmark startup + baseline | – | [x] |
 | T2 | Muat `rich-editor.js` setelah editor teks siap | T1 | [ ] |
 | T3 | Kerangka Tauri 2 yang menampilkan frontend | T1 | [ ] |
 | T4 | Port server `/api/*` ke Rust (kontrak identik) | T3 | [ ] |
