@@ -1,5 +1,5 @@
 """Icon Anemo: dua kelopak saling bersandar, palet krem + magenta.
-Hasil: assets/anemo.svg, assets/anemo-1024.png, ../icon.ico (dipakai PyInstaller).
+Hasil: assets/anemo.svg, assets/anemo-1024.png, ../icon.ico (dipakai Tauri; lihat src-tauri/icons).
 Jalankan: python assets/make_icon.py"""
 import math
 from pathlib import Path

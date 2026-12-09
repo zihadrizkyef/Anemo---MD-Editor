@@ -6,14 +6,14 @@
 
 [![Tonton promo 36 detik](https://img.shields.io/badge/%E2%96%B6%20tonton-promo%2036%20detik-d61f69)](docs/promo.mp4)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)
-![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
+![Rust + Tauri 2](https://img.shields.io/badge/Rust%20%2B%20Tauri%202-WebView2-000000?logo=tauri&logoColor=24C8D8)
 ![Offline](https://img.shields.io/badge/100%25-offline-2ea44f)
 ![Installer](https://img.shields.io/badge/instalasi-installer%20%C2%B7%20tanpa%20admin-blueviolet)
 
 Satu jendela, tab sebanyak yang kamu butuh, dan hasil render yang bukan cuma
 pajangan: klik di preview, ketik, dan Markdown-nya ikut berubah.
 
-Dibuat dengan Python + pywebview, dipasang lewat installer biasa — tanpa
+Dibuat dengan Rust + Tauri 2 (WebView2), dipasang lewat installer biasa — tanpa
 hak admin, tanpa akun, tanpa koneksi.
 
 ## Fitur
@@ -60,34 +60,44 @@ Install ulang versi baru cukup dengan menjalankan installer baru di atasnya.
 
 ## Build dari sumber
 
-Butuh Windows dan Python 3.13.
+Butuh Windows, [Rust](https://rustup.rs) stable (lewat rustup), dan MSVC Build
+Tools (Visual Studio Build Tools dengan workload "Desktop development with C++").
+Tauri CLI bisa dipanggil lewat `npx` (butuh Node.js) atau dipasang dengan
+`cargo install tauri-cli`.
 
 ```powershell
-pip install pywebview
-python -m PyInstaller "Anemo.spec" --noconfirm --clean
+npx --yes @tauri-apps/cli@^2 build --no-bundle
+# atau, bila Tauri CLI terpasang:
+cargo tauri build --no-bundle
 ```
 
-Hasilnya ada di `dist/Anemo/`. Tutup `Anemo.exe` yang sedang berjalan
-sebelum build ulang, karena file-nya terkunci.
+Hasilnya `src-tauri/target/release/Anemo.exe` — satu exe, karena aset dan
+frontend di root sudah di-embed saat compile. Tutup `Anemo.exe` yang sedang
+berjalan sebelum build ulang, karena file-nya terkunci.
 
 ### Membuat installer
 
 Butuh [Inno Setup 6](https://jrsoftware.org/isinfo.php)
-(`winget install JRSoftware.InnoSetup`). Setelah build PyInstaller:
+(`winget install JRSoftware.InnoSetup`). Setelah build Tauri:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Anemo.iss
 ```
 
 Hasilnya `installer/Output/Anemo-Setup-<versi>.exe`. Naikkan versi di
-`installer/Anemo.iss` (`AppVersion`) dan `version_info.txt` saat rilis.
+`src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, dan `installer/Anemo.iss`
+(`AppVersion`) saat rilis. Installer memeriksa WebView2 Evergreen Runtime dan,
+bila belum ada, mengunduh bootstrapper resmi lalu memasangnya (runtime penuh
+tidak ikut dibundel).
 
-Menjalankan langsung dari sumber:
+Menjalankan hasil build:
 
 ```powershell
-python app.py                 # jendela kosong
-python app.py catatan.md      # langsung membuka file
+.\src-tauri\target\release\Anemo.exe                # jendela kosong
+.\src-tauri\target\release\Anemo.exe catatan.md     # langsung membuka file
 ```
+
+Atau jalankan Anemo dari Start Menu setelah dipasang lewat installer.
 
 ## Pintasan
 
@@ -103,8 +113,8 @@ python app.py catatan.md      # langsung membuka file
 ## Arsitektur singkat
 
 ```
-app.py            backend: server HTTP lokal + jendela pywebview, tulis/baca file,
-                  pengaturan, upload gambar, dan handoff antar instance
+src-tauri/src/    backend Rust + shell Tauri 2: server HTTP lokal, API /api/*,
+                  pengaturan, window state, dan single instance
 index.html        kerangka UI
 style.css         tampilan aplikasi
 script.js         tab, parsing & render Markdown, autosave, tema, ekspor

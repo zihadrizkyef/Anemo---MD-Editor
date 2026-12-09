@@ -16,8 +16,9 @@ import urllib.request
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 DEBUG_PORT = 9370
-EXE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "dist", "Anemo", "Anemo.exe")
+EXE = os.environ.get("ANEMO_EXE") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "src-tauri", "target", "release", "Anemo.exe")
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "screenshots")
 
 

@@ -5,7 +5,8 @@ artifacts: a bundle of [Milkdown Crepe](https://milkdown.dev), the rich-text
 editor that makes the preview pane editable.
 
 They are committed so the app stays buildable and runnable without a JS
-toolchain, and so PyInstaller can pick them up from `Anemo.spec`.
+toolchain, and so the Rust build can embed them into the exe at compile time
+(`include_bytes!`).
 
 ## Rebuilding
 
