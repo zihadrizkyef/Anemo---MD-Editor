@@ -167,6 +167,71 @@ editor 2085 ms, rich 2346 ms. Angka T3 belum final: T4 menambahkan `/api` penuh
 (muat/simpan file sungguhan), T6 menambah pemulihan posisi/ukuran jendela, dan T9
 mengukur app terpasang. Kolom Tauri (T9) di tabel baseline sengaja belum diisi.
 
+## T4 server `/api/*` di Rust
+
+T4 mengganti route placeholder T3 dengan port penuh `Handler`/`ReusableServer`
+dari `app.py`. Modul Rust:
+
+- `src-tauri/src/server.rs`: server `tiny_http` di `127.0.0.1:0`, routing,
+  aset yang di-embed, `POST /api/bench-mark`, dan cek `is_local_request` yang
+  sama persis (Host/Origin/Sec-Fetch-Site/Referer). Setiap request ditangani
+  thread sendiri supaya fetch paralel frontend tidak saling memblokir.
+- `src-tauri/src/api.rs`: logika murni yang bisa di-unit-test (format revisi,
+  `splitext`, filter ekstensi, aturan konflik, sanitasi/nama bentrok upload,
+  shallow merge settings).
+- `src-tauri/src/settings.rs`: `%APPDATA%\Anemo\settings.json` dan migrasi
+  legacy `%APPDATA%\MD Editor`, semua path bisa diberikan eksplisit di test.
+
+Endpoint yang di-port: `GET /api/file`, `POST /api/save`, `GET/POST
+/api/settings`, `GET /api/image`, `POST /api/upload-image`, `GET
+/api/open-events` (antrean selalu kosong sampai T5), `POST /api/bench-mark`.
+Tidak di-port: `GET /api/instance` dan `POST /api/open-events` (handoff HMAC),
+karena T5 memakai plugin single-instance. Keduanya sekarang 404.
+
+`cargo test --manifest-path src-tauri/Cargo.toml`: 16 test lulus (revisi,
+splitext/filter ekstensi, MIME gambar, konflik 409, penamaan upload + bentrok
+`-1`/`-2`, merge settings, migrasi folder legacy, parsing query, cek Referer).
+
+Verifikasi HTTP terhadap exe (bukan unit test): file valid 200, ekstensi salah
+403, path kosong 400, file hilang 404; save normal 200 dengan isi byte sama;
+ubah file di luar lalu simpan dengan `base_rev` lama 409 dan file tidak
+ditimpa; settings GET memuat `window` lama, POST merge mempertahankan key itu;
+image `Content-Type` MIME + `Cache-Control: no-store`; upload menyanitasi
+`My Photo (1).PNG` menjadi `MyPhoto1.png` lalu `MyPhoto1-1.png`; open-events
+menolak Origin/Host/Sec-Fetch-Site/Referer yang salah dengan 403.
+
+Verifikasi frontend (Edge headless + DevTools, exe Rust): file `?path=` terbuka
+dan tampil di textarea + rich preview, autosave menulis ke disk, perubahan luar
+memunculkan banner dan menjeda autosave (POST `base_rev` lama dari halaman
+menghasilkan 409), toggle tema tersimpan ke `settings.json` tanpa menghapus
+`window`, tab kedua berjalan, gambar lewat `/api/image` termuat, tanpa page
+exception.
+
+- Tanggal pengukuran: 2026-12-09
+- Basis kode: T4 (commit yang memuat dokumen ini)
+- Exe: `src-tauri/target/release/Anemo.exe`
+- Metode: sama seperti T3, 5 start hangat setelah satu rangkaian pemanasan.
+
+| Run | window (ms) | editor (ms) | rich (ms) |
+|---|---|---|---|
+| 1 | 147 | 771 | 978 |
+| 2 | 44 | 693 | 924 |
+| 3 | 62 | 679 | 899 |
+| 4 | 44 | 663 | 884 |
+| 5 | 47 | 728 | 1000 |
+
+### Ringkasan T4
+
+| Titik | Median (ms) | min (ms) | max (ms) | Median T3 (ms) | Selisih |
+|---|---|---|---|---|---|
+| window | 47 | 44 | 147 | 46 | +1 |
+| editor | 693 | 663 | 771 | 640 | +53 |
+| rich | 924 | 884 | 1000 | 827 | +97 |
+
+`editor` kini benar-benar membaca file lewat `/api/file`, jadi kenaikan kecil
+terhadap T3 wajar. Rangkaian pertama tepat setelah build sempat punya satu run
+yang meleset (editor 1550 ms); rangkaian hangat di atas yang dilaporkan.
+
 ## Ukuran paket
 
 | Bagian | Python baseline | Tauri (T9) |
