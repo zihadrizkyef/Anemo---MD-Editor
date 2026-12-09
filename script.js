@@ -794,7 +794,7 @@ async function openFilePath(path, newTab = true) {
     // The first document is now in the textarea and rendered. Report the
     // editor point before rich-editor creation can add its own cost.
     benchMark("editor");
-    startWatching(); initRichEditor();
+    startWatching(); scheduleRichEditor();
   } catch (err) { saveStatusEl.textContent = `Gagal membuka file: ${err.message}`; }
 }
 
@@ -806,13 +806,69 @@ async function openFilePath(path, newTab = true) {
 
 const richHost = document.getElementById("richEditor");
 
+/* ---- Lazy rich bundle ----
+   rich-editor.js is 2.7 MB and rich-editor.css is its generated theme. Parsing
+   them before the text editor was ready delayed "editor" by roughly a second
+   (see docs/perf/startup.md). They are now fetched only after the first
+   document is on screen: the plain preview stays usable until Milkdown is
+   mounted. A single promise serves every caller, so the bundle is downloaded
+   once and a load failure is never retried in a loop. */
+const RICH_SCRIPT_URL = "rich-editor.js";
+const RICH_STYLE_URL = "rich-editor.css";
+
+let RICH_AVAILABLE = typeof window.MDEditorRich !== "undefined";
+let richBundlePromise = null;
+
+function loadRichBundle() {
+  if (RICH_AVAILABLE) return Promise.resolve(true);
+  if (richBundlePromise) return richBundlePromise;
+
+  richBundlePromise = new Promise((resolve) => {
+    let styleDone = false;
+    let scriptDone = false;
+    let failed = false;
+
+    const settle = () => {
+      if (failed || !styleDone || !scriptDone) return;
+      // The script's load event fires after it has executed, so the global is
+      // only trusted at this point; a bundle that did not expose it counts as
+      // a failure rather than mounting an empty pane.
+      RICH_AVAILABLE = typeof window.MDEditorRich !== "undefined";
+      resolve(RICH_AVAILABLE);
+    };
+    const fail = () => {
+      if (failed) return;
+      failed = true;
+      RICH_AVAILABLE = false;
+      // Never wait for the other asset and never try again: the app keeps the
+      // plain preview for the rest of the session.
+      resolve(false);
+    };
+
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = RICH_STYLE_URL;
+    link.addEventListener("load", () => { styleDone = true; settle(); });
+    link.addEventListener("error", fail);
+    document.head.appendChild(link);
+
+    // `async` keeps the fetch/parse off the page's critical path.
+    const script = document.createElement("script");
+    script.src = RICH_SCRIPT_URL;
+    script.async = true;
+    script.addEventListener("load", () => { scriptDone = true; settle(); });
+    script.addEventListener("error", fail);
+    document.body.appendChild(script);
+  });
+
+  return richBundlePromise;
+}
+
 let richHandle = null;         // handle returned by MDEditorRich.createRichEditor
 let richReady = false;         // editor finished creating
 let richApplying = false;      // we are pushing text into it, ignore echoes
 let richDirty = false;         // the rich editor holds edits not yet in the textarea
 let richMode = "wysiwyg";      // "wysiwyg" (rich preview) | "code" (textarea)
-
-const RICH_AVAILABLE = typeof window.MDEditorRich !== "undefined";
 
 // Markdown of the document. Either surface may hold the newest edit, so the
 // writer of the most recent change marks it with `richDirty` / clears it.
@@ -883,7 +939,6 @@ function pushToRich(markdown) {
 let richInitPromise = null;
 
 async function initRichEditor() {
-  if (!RICH_AVAILABLE) return null;
   // Creating the editor is async, so guard the whole attempt rather than just
   // the handle: a second call before the first settles would build a second
   // editor and leave two live instances fighting over the toolbar.
@@ -891,27 +946,46 @@ async function initRichEditor() {
   if (richHandle) return richHandle;
 
   richInitPromise = (async () => {
-    const handle = await window.MDEditorRich.createRichEditor(richHost, {
-      initialValue: editor.value,
-      onChange: (markdown) => {
-        if (richApplying) return;
-        // Mirror rich edits into the textarea so code view, stats, export and
-        // saving all read the same text.
-        editor.value = markdown;
-        richDirty = true;
-        recordSnapshot({ typing: true });
-        updateStats();
-        scheduleSave();
-      },
-    });
+    if (!(await loadRichBundle())) return null;
+    // A first call may have mounted the editor while the bundle was loading.
+    if (richHandle) return richHandle;
+
+    // Crepe emits `markdownUpdated` while it builds the document. Ignore
+    // those mount-time echoes: the textarea is the authority until the live
+    // text is pushed in, so a keystroke typed during the load is not
+    // overwritten by the snapshot handed to createRichEditor.
+    richApplying = true;
+    let handle;
+    try {
+      handle = await window.MDEditorRich.createRichEditor(richHost, {
+        initialValue: editor.value,
+        onChange: (markdown) => {
+          if (richApplying) return;
+          // Mirror rich edits into the textarea so code view, stats, export and
+          // saving all read the same text.
+          editor.value = markdown;
+          richDirty = true;
+          recordSnapshot({ typing: true });
+          updateStats();
+          scheduleSave();
+        },
+      });
+    } catch (err) {
+      // Keep the plain preview rather than a half-mounted pane.
+      richApplying = false;
+      return null;
+    }
     richHandle = handle;
     richReady = true;
-    // A file may have been opened while Crepe was still mounting.
+    // A file may have been opened, or typed into, while Crepe was still
+    // mounting: the live textarea wins over the creation-time snapshot.
     pushToRich(editor.value);
     refreshRichDirty();
     richHost.hidden = false;
     preview.hidden = true;
     applyRichTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+    clearTimeout(richApplyTimer);
+    richApplyTimer = setTimeout(() => { richApplying = false; refreshRichDirty(); }, 250);
     benchMarkSoon("rich");
     return handle;
   })();
@@ -919,17 +993,36 @@ async function initRichEditor() {
   return richInitPromise;
 }
 
+// Ask for the rich editor without blocking the first paint. A painted frame is
+// preferred so the document is on screen before the 2.7 MB parse takes the main
+// thread; a plain timer is the fallback because a window that is not composited
+// yet may not deliver animation frames. Deferring also lets the startup bench
+// record its "editor" mark first.
+function scheduleRichEditor() {
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    initRichEditor();
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => setTimeout(start, 0));
+  }
+  setTimeout(start, 150);
+}
+
 // Switch the preview pane between the rich editor and the plain rendered view.
 function applyRichMode() {
-  const useRich = RICH_AVAILABLE;
-  if (useRich && !richHandle) {
-    initRichEditor();
+  if (richReady && richHandle) {
+    richHost.hidden = false;
+    preview.hidden = true;
+    pushToRich(editor.value);
     return;
   }
-  if (!richHandle) return;
-  richHost.hidden = !useRich;
-  preview.hidden = useRich;
-  if (useRich) pushToRich(editor.value);
+  // Bundle still loading (or failed): keep the plain preview visible. The
+  // single-flight loader reveals the rich pane only once Milkdown is mounted,
+  // so repeated calls can never create a second editor.
+  initRichEditor();
 }
 
 function render() {
@@ -1576,8 +1669,9 @@ async function init() {
   render();
   benchMarkSoon("editor");
   startOpenEventPolling();
-  // Bring up the rich preview editor once the initial document is loaded.
-  initRichEditor();
+  // Bring up the rich preview editor once the initial document is loaded. The
+  // 2.7 MB bundle is fetched after the render above, not before it.
+  scheduleRichEditor();
 }
 
 init();

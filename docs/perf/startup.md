@@ -71,6 +71,44 @@ Urutan yang diharapkan terpenuhi: `window < editor <= rich`.
 dimuat sinkron sebelum `script.js`; itu sebabnya `editor` jauh di atas `window`.
 T2 yang menurunkan angka ini.
 
+## Setelah T2: bundle rich dimuat setelah editor teks siap
+
+T2 memindahkan `rich-editor.js` (2,7 MB) dan `rich-editor.css` keluar dari
+`index.html`. Keduanya dimuat lewat satu promise bersama setelah dokumen pertama
+tampil, jadi pane preview memakai preview biasa sampai Milkdown benar-benar
+terpasang. Skrip benchmark tidak berubah.
+
+- Tanggal pengukuran: 2026-12-09
+- Basis kode: T2 (commit yang memuat dokumen ini)
+- Metode: sama seperti baseline, 5 start hangat. Seperti baseline, rangkaian
+  pertama setelah build dingin (run pertama 4111 ms `editor`), jadi angka di
+  bawah diambil dari rangkaian hangat setelah tiga rangkaian pemanasan.
+
+| Run | window (ms) | editor (ms) | rich (ms) |
+|---|---|---|---|
+| 1 | 1528 | 2085 | 2300 |
+| 2 | 1295 | 1905 | 2156 |
+| 3 | 1419 | 2012 | 2350 |
+| 4 | 1504 | 2121 | 2346 |
+| 5 | 1536 | 2180 | 2492 |
+
+### Ringkasan setelah T2
+
+| Titik | Median (ms) | min (ms) | max (ms) | Baseline median (ms) | Selisih median |
+|---|---|---|---|---|---|
+| window | 1504 | 1295 | 1536 | 2043 | -539 |
+| editor | 2085 | 1905 | 2180 | 3006 | -921 |
+| rich | 2346 | 2156 | 2492 | 3106 | -760 |
+
+`editor` turun dari **3006 ms menjadi 2085 ms** (-921 ms, -30,6%), dan
+`editor - window` turun dari 963 ms menjadi 581 ms. Parse 2,7 MB tidak lagi
+menghalangi editor teks; biayanya pindah ke antara `editor` dan `rich`
+(261 ms untuk unduh + parse + mount Milkdown), yang sebelumnya hanya 100 ms
+karena bundle sudah di-parse sebelum editor siap.
+
+Semua `test_*.py` lulus pada build ini, termasuk `test_rich_preview.py` dan
+`test_packaged_exe.py`.
+
 ## Ukuran paket
 
 | Bagian | Python baseline | Tauri (T9) |
