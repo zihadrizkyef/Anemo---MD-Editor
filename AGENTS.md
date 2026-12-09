@@ -47,4 +47,6 @@ Setiap pekerjaan **wajib di-commit dan di-push** ke `origin` sebelum dianggap se
 
 ## Pekerjaan berjalan
 
-- Startup cepat (migrasi shell ke Tauri): `docs/tasks/startup-cepat.md`. Kerjakan task sesuai urutan dan perbarui statusnya di file itu.
+- Startup cepat (migrasi shell ke Tauri): **selesai, T1–T9 `[x]`**. Riwayat task ada di
+  `docs/tasks/startup-cepat.md`; hasil akhir (waktu startup, ukuran, memori, perbandingan
+  target dan baseline Python) ada di `docs/perf/startup.md`.

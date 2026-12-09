@@ -57,7 +57,7 @@ Diukur dengan skrip dari T1, median 5 kali start hangat di laptop dev:
 | T6 | Simpan/pulihkan posisi dan ukuran jendela | T3 | [x] |
 | T7 | Test berjalan terhadap backend Rust | T4, T5 | [x] |
 | T8 | Build, installer, dan pembersihan Python | T5, T6, T7 | [x] |
-| T9 | Pengukuran akhir dan laporan | T2, T8 | [ ] |
+| T9 | Pengukuran akhir dan laporan | T2, T8 | [x] |
 
 T2 dan T3 bisa dikerjakan paralel. T6 bisa paralel dengan T4/T5.
 
@@ -231,3 +231,26 @@ dari versi Python terbaca.
   pengukuran dan usulan langkah berikutnya. Jangan mengubah target agar terlihat lolos.
 
 **Selesai jika:** laporan ter-commit dan status semua task di file ini sudah diperbarui.
+
+---
+
+## Hasil akhir
+
+Semua task T1–T9 selesai. App terpasang (`%LOCALAPPDATA%\Programs\Anemo\Anemo.exe`,
+commit `1a5aba5`) diukur dengan `scripts/bench_startup.ps1`, 5 start hangat setelah
+satu rangkaian pemanasan (2026-12-09):
+
+| Titik | Target | Hasil median | Status |
+|---|---|---|---|
+| window | <= 600 ms | 47 ms | PASS |
+| editor | <= 800 ms | 765 ms | PASS |
+| rich | <= 1300 ms | 979 ms | PASS |
+| Folder terpasang | <= 12 MB | 10,86 MB | PASS |
+| Semua test | lulus | 8 test, 186 check PASS | PASS |
+
+Dibanding baseline Python: window 2043 → 47 ms (-97,7%), editor 3006 → 765 ms
+(-74,6%), rich 3106 → 979 ms (-68,5%), folder 31,24 → 10,86 MB (-65,2%),
+installer 13,8 → 3,90 MB (-71,7%). Memori idle: `Anemo.exe` ~30 MB + WebView2
+~507 MB working set. Rincian angka, per run, metode ukur, dan catatan (satu run
+`editor` 933 ms di atas target meski median lolos) ada di
+[`docs/perf/startup.md`](../perf/startup.md).

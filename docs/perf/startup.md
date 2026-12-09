@@ -60,9 +60,9 @@ tidak dipakai sebagai baseline.
 
 | Titik | Python baseline median (ms) | min (ms) | max (ms) | Tauri (T9) median (ms) | min (ms) | max (ms) |
 |---|---|---|---|---|---|---|
-| window | 2043 | 1724 | 2155 | | | |
-| editor | 3006 | 2628 | 3146 | | | |
-| rich | 3106 | 2710 | 3263 | | | |
+| window | 2043 | 1724 | 2155 | 47 | 45 | 115 |
+| editor | 3006 | 2628 | 3146 | 765 | 738 | 933 |
+| rich | 3106 | 2710 | 3263 | 979 | 941 | 1181 |
 
 Selisih median: `editor - window` = 963 ms, `rich - editor` = 100 ms.
 Urutan yang diharapkan terpenuhi: `window < editor <= rich`.
@@ -236,10 +236,10 @@ yang meleset (editor 1550 ms); rangkaian hangat di atas yang dilaporkan.
 
 | Bagian | Python baseline | Tauri (T9) |
 |---|---|---|
-| Total `dist\Anemo` | 31.241.915 byte (31,24 MB) | |
-| Isi `_internal` | 25.920.003 byte (25,92 MB) | |
-| Jumlah file | 201 | |
-| Installer | belum diukur (T8) | |
+| Total `dist\Anemo` | 31.241.915 byte (31,24 MB) | 10.857.819 byte (10,86 MB) di `%LOCALAPPDATA%\Programs\Anemo` |
+| Isi `_internal` | 25.920.003 byte (25,92 MB) | tidak ada (satu `Anemo.exe`) |
+| Jumlah file | 201 | 3 (`Anemo.exe`, `unins000.exe`, `unins000.dat`) |
+| Installer | belum diukur (T8) | 3.899.001 byte (3,90 MB) |
 
 Ukuran memakai 1 MB = 1.000.000 byte.
 
@@ -251,3 +251,121 @@ Ukuran memakai 1 MB = 1.000.000 byte.
 | editor | <= 800 ms |
 | rich | <= 1300 ms |
 | Folder app terpasang | <= 12 MB |
+
+## Hasil akhir (Tauri, terpasang)
+
+- Tanggal pengukuran: 2026-12-09
+- Exe: `%LOCALAPPDATA%\Programs\Anemo\Anemo.exe`
+  (`C:\Users\LENOVO\AppData\Local\Programs\Anemo\Anemo.exe`)
+- Installer: `installer\Output\Anemo-Setup-1.0.0.exe`
+- Commit saat pengukuran: `1a5aba5` ("Ship the Tauri build: single-exe installer,
+  WebView2 check, drop Python build (T8)"), `main`, `git status` bersih.
+- App terpasang dari installer T8; tidak ada build ulang antara T8 dan T9.
+- Cara ukur startup (skrip yang sama dengan baseline, tanpa perubahan):
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bench_startup.ps1 `
+      -Exe "$env:LOCALAPPDATA\Programs\Anemo\Anemo.exe" -Runs 5
+  ```
+
+- Aturan run: satu rangkaian 5 run pertama dibuang sebagai pemanasan, lalu satu
+  rangkaian 5 run berikutnya diukur. Rangkaian pemanasan menghasilkan median
+  window 61 ms, editor 696 ms, rich 1004 ms (run pertamanya 175/808/1004 ms,
+  masih menyentuh kerja dingin pertama setelah app lama tidak dijalankan).
+- Ukuran jendela saat diukur: state tersimpan `maximized` (1936x1168); state
+  jendela tidak dikosongkan, sama seperti baseline.
+
+| Run | window (ms) | editor (ms) | rich (ms) |
+|---|---|---|---|
+| 1 | 115 | 756 | 941 |
+| 2 | 46 | 933 | 1181 |
+| 3 | 80 | 765 | 987 |
+| 4 | 47 | 738 | 942 |
+| 5 | 45 | 772 | 979 |
+
+### Ringkasan hasil akhir
+
+| Titik | Median (ms) | min (ms) | max (ms) |
+|---|---|---|---|
+| window | 47 | 45 | 115 |
+| editor | 765 | 738 | 933 |
+| rich | 979 | 941 | 1181 |
+
+Urutan `window < editor <= rich` terpenuhi di semua run. Median
+`editor - window` = 718 ms (unduh + parse `rich-editor.js` tidak lagi memblokir
+editor teks; biaya rich sekarang ada di antara `editor` dan `rich`, median
+`rich - editor` = 214 ms).
+
+### Ukuran paket terpasang
+
+| Bagian | Byte | MB (1 MB = 1.000.000 byte) |
+|---|---|---|
+| `Anemo.exe` | 6.450.688 | 6,45 |
+| `unins000.exe` | 4.397.314 | 4,40 |
+| `unins000.dat` | 9.817 | 0,01 |
+| **Total folder** `%LOCALAPPDATA%\Programs\Anemo` | **10.857.819** | **10,86** |
+| Installer `Anemo-Setup-1.0.0.exe` | 3.899.001 | 3,90 |
+
+Folder berisi 3 file; tidak ada folder `_internal` atau runtime WebView2 di
+dalamnya (WebView2 Evergreen dipakai bersama di sistem, di luar hitungan).
+
+### Memori saat idle
+
+Metode: launch `Anemo.exe` dengan file `.md` contoh, tunggu rich editor
+Milkdown benar-benar terpasang lewat CDP (`document.readyState === 'complete'`
+dan `#richEditor .ProseMirror` ada), diamkan 5 detik, lalu baca `WorkingSet64`
+tiap proses. Proses `msedgewebview2.exe` milik app diidentifikasi dari pohon
+proses (ParentProcessId) yang berakar di PID `Anemo.exe`, bukan dari semua
+WebView2 di mesin. Dua sampel diambil; angkanya stabil.
+
+| Sampel | Anemo.exe (WS) | WebView2 total (WS) | Jumlah proses WebView2 | Total (WS) |
+|---|---|---|---|---|
+| 1 | 30.183.424 (30,2 MB) | 508.108.800 (508,1 MB) | 6 | 538.292.224 (538,3 MB) |
+| 2 | 29.949.952 (29,9 MB) | 507.183.104 (507,2 MB) | 6 | 537.133.056 (537,1 MB) |
+
+Rincian sampel 1 (WorkingSet64): browser 123.465.728, GPU process 198.901.760,
+renderer 106.901.504, utility 46.292.992, utility 22.020.096, crashpad-handler
+10.526.720. Angka WebView2 adalah penjumlahan working set, jadi halaman memori
+yang dipakai bersama bisa terhitung lebih dari sekali; angka ini bukan
+private bytes. Angka tinggi wajar untuk WebView2 (Chromium) dengan jendela
+maximized; shell Rust sendiri hanya ~30 MB.
+
+App ditutup dengan `WM_CLOSE` ke jendela utama (bukan kill) supaya window
+state tersimpan. Setelah semua pengukuran: tidak ada proses `Anemo.exe` atau
+`msedgewebview2.exe` yang menunjuk ke Anemo, dan `%APPDATA%\Anemo\settings.json`
+kembali byte-identik dengan backup.
+
+### Perbandingan dengan target akhir
+
+| Titik | Target | Hasil median | PASS/FAIL |
+|---|---|---|---|
+| window | <= 600 ms | 47 ms | **PASS** |
+| editor | <= 800 ms | 765 ms | **PASS** |
+| rich | <= 1300 ms | 979 ms | **PASS** |
+| Folder app terpasang | <= 12 MB | 10,86 MB | **PASS** |
+| Semua `test_*.py` lulus | lulus | 8/8 test, 186 check PASS, 0 FAIL | **PASS** |
+
+Catatan apa adanya: target `editor` ditetapkan pada **median** 5 start hangat,
+dan median 765 ms lolos. Namun satu run (run 2) mencapai 933 ms, di atas
+800 ms. Penyebabnya bukan regresi tetap: run itu juga punya rich 1181 ms dan
+window 46 ms, jadi perlambatan terjadi setelah jendela tampil (penjadwalan
+CPU/IO saat memuat `rich-editor.js`), bukan di startup shell. Tidak ada target
+yang diubah; bila ingin margin lebih besar, langkah berikutnya adalah
+memecah/mengompres `rich-editor.js` (mis. hanya memuat Cream/Milkdown yang
+dipakai) atau memuatnya dengan prioritas lebih rendah, lalu mengukur ulang
+dengan skrip yang sama.
+
+### Perbandingan dengan baseline Python
+
+| Titik | Python baseline median | Tauri T9 median | Selisih | Persentase |
+|---|---|---|---|---|
+| window | 2043 ms | 47 ms | -1996 ms | -97,7% |
+| editor | 3006 ms | 765 ms | -2241 ms | -74,6% |
+| rich | 3106 ms | 979 ms | -2127 ms | -68,5% |
+| Folder terpasang | 31,24 MB | 10,86 MB | -20,38 MB | -65,2% |
+| Installer | 13,8 MB (versi Python, angka lama) | 3,90 MB | -9,9 MB | -71,7% |
+
+Persentase dihitung terhadap baseline Python: `(Tauri - Python) / Python`.
+Startup jauh lebih cepat karena tidak ada lagi `pythonnet`/WinForms; ukuran
+turun karena satu exe Rust + aset yang di-embed, tanpa interpreter Python dan
+`_internal`.
